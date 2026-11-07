@@ -1,3 +1,48 @@
+# 📌 CHECKPOINT PROGRES & DISKUSI FITUR (CHARGING EV APP)
+**Tanggal Pencatatan:** 8 November 2026, Pukul 07:45 WITA  
+**Status Sesi:** TERSIMPAN (DISKUSI MATANG) - Perencanaan Fitur "HM Sebelumnya" & "Delta HM" (Form Input Transaksi & Penambahan Kolom W-X / 23-24 Database Google Sheets).
+
+---
+
+### 🌟 Rangkuman & Hasil Diskusi Fitur: HM Sebelumnya & Delta HM
+
+#### 1. Latar Belakang & Kebutuhan Operasional:
+- Pada menu **Input Data** (Form Cepat Dedicated Swap maupun Modal Tambah Transaksi), operator memasukkan angka **Hour Meter (HM)** unit armada.
+- Operator memerlukan acuan nilai **HM Sebelumnya** saat memilih unit untuk:
+  - **Mencegah Typo / Human Error:** Menghindari salah ketik seperti kurang digit (`421` vs `4218`), kelebihan digit (`42180`), atau urutan angka terbalik (`4128`).
+  - **Monitoring Jam Jalan ($\Delta$HM):** Mengetahui durasi jam operasi unit sejak transaksi swap terakhir secara langsung.
+
+#### 2. Keputusan Desain yang Telah Disepakati:
+- **Pilihan Arsitektur Database:** Menggunakan **Opsi 2** (Disimpan juga ke Database Google Sheets):
+  - **Kolom W (23):** `HM SEBELUMNYA`
+  - **Kolom X (24):** `DELTA HM` (selisih jam operasi antara HM sekarang dengan HM sebelumnya).
+- **Mekanisme Pencarian di Form Input:**
+  - Dilakukan secara *in-memory* instan melalui dataset `window.swapsData` saat unit dipilih.
+  - Tampil info bantuan tepat di bawah input HM: `🕒 HM Terakhir: 4,218.0 (29 Okt - 22:44)`.
+  - Saat HM baru diisi, tampil badge: `⏱️ Selisih (ΔHM): +5.5 Jam Operasi`.
+
+#### 3. Penanganan Kasus Khusus (*Edge Case*): "HM Baru Lebih Kecil dari HM Sebelumnya"
+- **Penyebab Lapangan:**
+  - Penggantian speedometer/cluster Hour Meter baru oleh tim Maintenance/Mekanik.
+  - Koreksi data jika di shift sebelumnya sempat terjadi kesalahan ketik angka terlalu tinggi.
+- **Kebijakan Validasi:**
+  - **TIDAK DIBLOKIR MATI:** Operator tetap diizinkan menyimpan data agar operasional lapangan tidak macet (*zero interruption*).
+  - **Peringatan Visual Real-Time:** Warna border input HM berubah menjadi oranye/kuning dengan teks peringatan jika angka lebih kecil.
+  - **Pop-up Konfirmasi Interaktif:** Saat tombol "Simpan" ditekan, muncul pop-up konfirmasi:
+    > *"Nilai HM yang Anda masukkan (4.100,0) lebih kecil dari data swap terakhir (4.218,0). Apakah unit ini baru ganti Hour Meter atau ada koreksi data?"*  
+    > Opsi: `[ 🔍 Periksa Kembali ]` (kembali fokus ke input HM) dan `[ ✅ Ya, Tetap Simpan ]`.
+- **Format Pencatatan di Kolom `DELTA HM` (Kolom X / 24):**
+  - Jika normal ($HM \ge HM_{prev}$): Diisi angka selisih (misal `+5.5`).
+  - Jika HM lebih kecil ($HM < HM_{prev}$): Diisi tanda **`RESET`** atau strip **`-`** agar **tidak merusak formula rata-rata (*average*) dan grafik KPI** di spreadsheet.
+
+#### 4. Langkah Lanjutan Saat Diskusi Dilanjutkan:
+1. Memperbarui Google Apps Script (`Code.gs`) untuk mendukung 24 kolom resmi (Kolom W & X) dan fungsi auto-backfill historis.
+2. Memperbarui tampilan UI Form Dedicated Swap dan Form Tambah Swap di `index.html`.
+3. Menambahkan logika pop-up konfirmasi dan kalkulasi $\Delta$HM.
+4. Testing sintaks dan auto-deploy GAS tanpa Live Preview.
+
+---
+
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 30 Oktober 2026, Pukul 03:15 WITA  
 **Status Sesi:** SUKSES DIEKSEKUSI (Build v79.0) - Perbaikan Elemen ID Form Dedicated Swap, Penambahan Dual-Guard Backend Calculation di Google Apps Script (Versi @121), dan Sukses Re-Backfill 5.795 Baris Database Google Sheets.
