@@ -10762,6 +10762,7 @@ html, body {
                   <option value="SWAP 01" selected>SWAP 01</option>
                   <option value="SWAP 02">SWAP 02</option>
                   <option value="SWAP 03">SWAP 03</option>
+                  <option value="RTP">RTP</option>
                 </select>
               </div>
             </div>
@@ -18498,15 +18499,19 @@ function initSplitCardLogin() {
       if (loc === 'ROOM A1') {
         machineSelect.value = 'SWAP 01';
       } else if (loc === 'ROOM A2') {
-        if (machineSelect.value === 'SWAP 01') machineSelect.value = 'SWAP 02';
+        if (machineSelect.value === 'SWAP 01' || machineSelect.value === 'RTP') machineSelect.value = 'SWAP 02';
+      } else if (loc === 'RTP') {
+        machineSelect.value = 'RTP';
       }
     });
 
     machineSelect.addEventListener('change', () => {
       const mach = machineSelect.value;
-      if (mach === 'SWAP 01' && stationSelect.value === 'ROOM A2') {
+      if (mach === 'RTP') {
+        stationSelect.value = 'RTP';
+      } else if (mach === 'SWAP 01' && (stationSelect.value === 'ROOM A2' || stationSelect.value === 'RTP')) {
         stationSelect.value = 'ROOM A1';
-      } else if ((mach === 'SWAP 02' || mach === 'SWAP 03') && stationSelect.value === 'ROOM A1') {
+      } else if ((mach === 'SWAP 02' || mach === 'SWAP 03') && (stationSelect.value === 'ROOM A1' || stationSelect.value === 'RTP')) {
         stationSelect.value = 'ROOM A2';
       }
     });
