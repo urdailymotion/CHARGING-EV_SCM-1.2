@@ -498,7 +498,7 @@ function applyDatabaseFormattingAndValidations(ss) {
 
       // Dropdown LOCATION (Col E = 5)
       const ruleLoc = SpreadsheetApp.newDataValidation()
-        .requireValueInList(['ROOM A1', 'ROOM A2', 'ROOM B1', 'ROOM B2', 'ROOM B3'], true)
+        .requireValueInList(['ROOM A1', 'ROOM A2', 'ROOM B1', 'ROOM B2', 'ROOM B3', 'RTP'], true)
         .setAllowInvalid(true)
         .build();
       sInput.getRange('E2:E5000').setDataValidation(ruleLoc);
@@ -698,7 +698,7 @@ function createOrUpdateSummarySheet(ss) {
       .setBackground('#334155').setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center');
     sDash.getRange('A7:B7').setValues([['LOKASI', 'TOTAL SWAP']]).setFontWeight('bold').setBackground('#e2e8f0');
 
-    const rooms = ['ROOM A1', 'ROOM A2', 'ROOM B1', 'ROOM B2', 'ROOM B3'];
+    const rooms = ['ROOM A1', 'ROOM A2', 'ROOM B1', 'ROOM B2', 'ROOM B3', 'RTP'];
     for (let r = 0; r < rooms.length; r++) {
       const rowNum = 8 + r;
       sDash.getRange(rowNum, 1).setValue(rooms[r]);

@@ -10749,6 +10749,7 @@ html, body {
                   <option value="" disabled selected hidden></option>
                   <option value="ROOM A1">ROOM A1</option>
                   <option value="ROOM A2">ROOM A2</option>
+                  <option value="RTP">RTP</option>
                   <option value="SUPERVISOR" id="splitOptStationSpv" style="display: none;">SUPERVISOR</option>
                 </select>
               </div>
@@ -11326,6 +11327,7 @@ html, body {
                   <option value="SWAP 03">SWAP 03 (ROOM A2)</option>
                   <option value="ROOM A1">ROOM A1 (Semua Mesin)</option>
                   <option value="ROOM A2">ROOM A2 (Semua Mesin)</option>
+                  <option value="RTP">RTP</option>
                 </select>
               </div>
 
@@ -11536,6 +11538,7 @@ html, body {
                   <option value="ALL">Semua Ruangan</option>
                   <option value="ROOM A1">ROOM A1</option>
                   <option value="ROOM A2">ROOM A2</option>
+                  <option value="RTP">RTP</option>
                 </select>
               </div>
 
@@ -12019,6 +12022,7 @@ html, body {
                 <option value="ROOM A2">ROOM A2</option>
                 <option value="ROOM B1">ROOM B1</option>
                 <option value="ROOM B2">ROOM B2</option>
+                <option value="RTP">RTP</option>
               </select>
             </div>
 
@@ -13802,6 +13806,7 @@ html, body {
               <select id="editLocation" class="form-control-ent" required>
                 <option value="ROOM A1">ROOM A1</option>
                 <option value="ROOM A2">ROOM A2</option>
+                <option value="RTP">RTP</option>
               </select>
             </div>
             <div class="form-group-ent">
@@ -14045,6 +14050,7 @@ html, body {
               <select id="loginStationSelect" class="form-control-ent" style="padding: 8px 10px; font-weight: 600;">
                 <option value="ROOM A1">ROOM A1</option>
                 <option value="ROOM A2">ROOM A2</option>
+                <option value="RTP">RTP</option>
                 <option value="SUPERVISOR" id="optStationSpv" style="display: none;">SUPERVISOR</option>
               </select>
             </div>
@@ -20142,6 +20148,8 @@ function renderMainTable() {
         matchLoc = (itemLocation === 'ROOM A1') || (itemStation === 'SWAP 01');
       } else if (filterLoc === 'ROOM A2') {
         matchLoc = (itemLocation === 'ROOM A2') || (itemStation === 'SWAP 02') || (itemStation === 'SWAP 03');
+      } else if (filterLoc === 'RTP') {
+        matchLoc = (itemLocation === 'RTP');
       } else {
         matchLoc = (itemStation === filterLoc) || (itemLocation === filterLoc);
       }
@@ -21209,6 +21217,7 @@ function exportSummaryCSV() {
   const headers = ['Location / Room', 'Total Swap', 'Total Energy (kWh)', 'On-Time Performance'];
   let a1Count = 0, a1Energy = 0, a1OnTime = 0;
   let a2Count = 0, a2Energy = 0, a2OnTime = 0;
+  let rtpCount = 0, rtpEnergy = 0, rtpOnTime = 0;
 
   list.forEach(s => {
     const kwh = parseFloat(s.energyKwh) || 0;
@@ -21223,12 +21232,17 @@ function exportSummaryCSV() {
       a2Count++;
       a2Energy += kwh;
       if (isOt) a2OnTime++;
+    } else if (loc === 'RTP') {
+      rtpCount++;
+      rtpEnergy += kwh;
+      if (isOt) rtpOnTime++;
     }
   });
 
-  const totalCount = a1Count + a2Count;
-  const totalEnergy = a1Energy + a2Energy;
-  const totalOnTime = a1OnTime + a2OnTime;
+  const totalCount = a1Count + a2Count + rtpCount;
+  const totalEnergy = a1Energy + a2Energy + rtpEnergy;
+  const totalOnTime = a1OnTime + a2OnTime + rtpOnTime;
+  const rtpOtp = rtpCount > 0 ? ((rtpOnTime / rtpCount) * 100).toFixed(1) + '%' : '0.0%';
 
   const a1Otp = a1Count > 0 ? ((a1OnTime / a1Count) * 100).toFixed(1) + '%' : '0.0%';
   const a2Otp = a2Count > 0 ? ((a2OnTime / a2Count) * 100).toFixed(1) + '%' : '0.0%';
@@ -21238,6 +21252,7 @@ function exportSummaryCSV() {
     headers,
     ['ROOM A1', a1Count, Number(a1Energy.toFixed(2)), a1Otp],
     ['ROOM A2', a2Count, Number(a2Energy.toFixed(2)), a2Otp],
+    ['RTP', rtpCount, Number(rtpEnergy.toFixed(2)), rtpOtp],
     ['TOTAL OPERASIONAL', totalCount, Number(totalEnergy.toFixed(2)), totalOtp]
   ];
 
