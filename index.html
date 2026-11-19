@@ -20836,6 +20836,7 @@ function updateSummaryCard(customList) {
   let s1Count = 0, s1Energy = 0, s1OnTime = 0;
   let s2Count = 0, s2Energy = 0, s2OnTime = 0;
   let s3Count = 0, s3Energy = 0, s3OnTime = 0;
+  let rtpCount = 0, rtpEnergy = 0, rtpOnTime = 0;
 
   list.forEach(s => {
     const kwh = parseFloat(s.energyKwh) || 0;
@@ -20843,7 +20844,12 @@ function updateSummaryCard(customList) {
     const loc = String(s.location || '').trim().toUpperCase();
     const isOt = String(s.statusRemark || '').trim().toLowerCase().includes('on') || s.statusRemark === 'On Time';
 
-    if (stn === 'SWAP 03' || stn.includes('03')) {
+    if (loc === 'RTP') {
+      // RTP bukan SWAP 01/02/03: dihitung terpisah agar tidak masuk bucket SWAP 01
+      rtpCount++;
+      rtpEnergy += kwh;
+      if (isOt) rtpOnTime++;
+    } else if (stn === 'SWAP 03' || stn.includes('03')) {
       s3Count++;
       s3Energy += kwh;
       if (isOt) s3OnTime++;
@@ -20867,9 +20873,9 @@ function updateSummaryCard(customList) {
     }
   });
 
-  const totalCount = s1Count + s2Count + s3Count;
-  const totalEnergy = s1Energy + s2Energy + s3Energy;
-  const totalOnTime = s1OnTime + s2OnTime + s3OnTime;
+  const totalCount = s1Count + s2Count + s3Count + rtpCount;
+  const totalEnergy = s1Energy + s2Energy + s3Energy + rtpEnergy;
+  const totalOnTime = s1OnTime + s2OnTime + s3OnTime + rtpOnTime;
 
   const s1Otp = s1Count > 0 ? (s1OnTime / s1Count) * 100 : 0;
   const s2Otp = s2Count > 0 ? (s2OnTime / s2Count) * 100 : 0;
