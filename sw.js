@@ -1,5 +1,5 @@
 // CHARGING EV SCM - Service Worker v76.0
-const CACHE_NAME = 'charging-ev-v80';
+const CACHE_NAME = 'charging-ev-v81';
 const STATIC_ASSETS = [
   './',
   './index.html',
