@@ -3,7 +3,7 @@
 <head>
   <script>
     (function() {
-      var APP_BUILD_ID = '2026.10.30.v79';
+      var APP_BUILD_ID = '2026.12.12.v80';
       try {
         var lastBuild = localStorage.getItem('ppa_ev_app_build');
         if (lastBuild !== APP_BUILD_ID) {
@@ -14965,11 +14965,11 @@ html, body {
           <div style="font-size: 12px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">PILIHAN PENERAPAN JADWAL:</div>
           <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: #334155;">
             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-              <input type="radio" name="radScheduleImportMode" value="overwrite" checked>
+              <input type="radio" name="radScheduleImportMode" value="overwrite">
               <span><strong>Ganti / Timpa Semua Jadwal (Overwrite)</strong> — Jadwal lama dihapus, diganti isi file Excel ini.</span>
             </label>
             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-              <input type="radio" name="radScheduleImportMode" value="append">
+              <input type="radio" name="radScheduleImportMode" value="append" checked>
               <span><strong>Gabungkan ke Jadwal Saat Ini (Append)</strong> — Menambahkan data dari Excel ke jadwal yang sudah ada.</span>
             </label>
           </div>
@@ -28811,19 +28811,30 @@ window.downloadScheduleTemplateExcel = function() {
   const y = now.getFullYear();
   const todayStr = `${d}/${m}/${y}`;
 
-  // Data contoh realistis untuk unit armada DT EV PPA (Shift 1 & Shift 2)
-  // Format jam menggunakan titik (HH.MM.SS) sesuai format Google Sheets SCEDHULE
-  const aoa = [
-    ['Tanggal', 'Shift', 'Kode Unit', 'Time Sch'],
-    [todayStr, '1', '1601', '07.00.00'],
-    [todayStr, '1', '1618', '07.00.00'],
-    [todayStr, '1', '1615', '10.00.00'],
-    [todayStr, '1', '1622', '14.00.00'],
-    [todayStr, '2', '1605', '19.00.00'],
-    [todayStr, '2', '1616', '22.00.00'],
-    [todayStr, '2', '1617', '02.00.00'],
-    [todayStr, '2', '1620', '05.00.00']
+  // Pola penuh 55 baris Shift 1 persis struktur database Google Sheets SCEDHULE (acuan 11/12/2026 Shift 1)
+  const shift1TemplateGroups = [
+    {
+      units: ['1623', '1601', '1622', '1635', '1610'],
+      times: ['07.00.00', '10.00.00', '14.00.00', '17.00.00']
+    },
+    {
+      units: ['1629', '1602', '1625', '1616', '1638'],
+      times: ['09.00.00', '13.00.00', '16.00.00']
+    },
+    {
+      units: ['1648', '1617', '1621', '1620', '1618'],
+      times: ['08.00.00', '11.00.00', '15.00.00', '18.00.00']
+    }
   ];
+
+  const aoa = [['TANGGAL', 'SHIFT', 'KODE UNIT', 'TIME SCH']];
+  shift1TemplateGroups.forEach(group => {
+    group.times.forEach(timeSch => {
+      group.units.forEach(unitCode => {
+        aoa.push([todayStr, '1', unitCode, timeSch]);
+      });
+    });
+  });
 
   if (typeof XLSX !== 'undefined') {
     try {
@@ -28841,42 +28852,38 @@ window.downloadScheduleTemplateExcel = function() {
       }
 
       ws['!cols'] = [
-        { wch: 16 }, // Tanggal
-        { wch: 12 }, // Shift
-        { wch: 16 }, // Kode Unit
-        { wch: 22 }  // Time Sch
+        { wch: 16 }, // TANGGAL
+        { wch: 10 }, // SHIFT
+        { wch: 14 }, // KODE UNIT
+        { wch: 16 }  // TIME SCH
       ];
 
-      XLSX.utils.book_append_sheet(wb, ws, 'Template Jadwal');
+      XLSX.utils.book_append_sheet(wb, ws, 'SCEDHULE');
 
       // Sheet 2: Petunjuk Pengisian Baku Database
       const panduanAoa = [
         ['PETUNJUK PENGISIAN TEMPLATE JADWAL SWAP BATTERY EV (PPA SCM)'],
         [''],
         ['KOLOM', 'FORMAT WAJIB', 'CONTOH VALID', 'KETERANGAN DATABASE'],
-        ['Tanggal', 'DD/MM/YYYY', todayStr, 'Format: Hari/Bulan/Tahun (Contoh: 06/10/2026)'],
-        ['Shift', '1 atau 2', '1', '1 = Shift 1 (Siang: 07:00-18:00), 2 = Shift 2 (Malam: 19:00-06:00)'],
-        ['Kode Unit', 'Nomor Unit', '1601', 'Nomor armada murni (bisa ditulis 1601 atau DT-1601)'],
-        ['Time Sch', 'HH.MM.SS (24 Jam)', '07.00.00', 'Jam target swap baterai masuk (Contoh: 07.00.00, 19.00.00)']
+        ['TANGGAL', 'DD/MM/YYYY', todayStr, 'Format: Hari/Bulan/Tahun (Contoh: 11/12/2026)'],
+        ['SHIFT', '1 atau 2', '1', '1 = Shift 1 (Siang: 07:00-18:00), 2 = Shift 2 (Malam: 19:00-06:00)'],
+        ['KODE UNIT', 'Nomor Unit', '1623', 'Nomor armada murni (bisa ditulis 1623 atau DT-1623)'],
+        ['TIME SCH', 'HH.MM.SS (24 Jam)', '07.00.00', 'Jam target swap baterai masuk (Contoh: 07.00.00, 10.00.00, 14.00.00, 17.00.00)']
       ];
       const wsPanduan = XLSX.utils.aoa_to_sheet(panduanAoa);
-      wsPanduan['!cols'] = [{ wch: 16 }, { wch: 24 }, { wch: 20 }, { wch: 55 }];
+      wsPanduan['!cols'] = [{ wch: 16 }, { wch: 24 }, { wch: 20 }, { wch: 62 }];
       XLSX.utils.book_append_sheet(wb, wsPanduan, 'Panduan');
 
       XLSX.writeFile(wb, 'Template_Import_Jadwal_Swap.xlsx');
-      showToast('Template Excel (.xlsx) berhasil diunduh! Format telah siap diisi.', 'success');
+      showToast(`Template Excel (${aoa.length - 1} baris Shift 1) berhasil diunduh!`, 'success');
       return;
     } catch (e) {
       console.warn('SheetJS error, fallback CSV:', e);
     }
   }
 
-  // Fallback CSV template
-  let csv = 'Tanggal,Shift,Kode Unit,Time Sch\n';
-  csv += `${todayStr},1,1601,07.00.00\n`;
-  csv += `${todayStr},1,1618,07.00.00\n`;
-  csv += `${todayStr},2,1605,19.00.00\n`;
-  csv += `${todayStr},2,1616,22.00.00\n`;
+  // Fallback CSV template (55 baris penuh sesuai pola SCEDHULE)
+  const csv = aoa.map(row => row.join(',')).join('\n') + '\n';
   const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -28886,7 +28893,7 @@ window.downloadScheduleTemplateExcel = function() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast('Template CSV berhasil diunduh!', 'success');
+  showToast(`Template CSV (${aoa.length - 1} baris Shift 1) berhasil diunduh!`, 'success');
 };
 
 let tempParsedScheduleList = [];
@@ -32449,7 +32456,7 @@ if (typeof window.updateDbStorageUI === 'function') {
   // PWA Service Worker Registration & Instant Auto-Update
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=79')
+      navigator.serviceWorker.register('./sw.js?v=80')
         .then(function(reg) {
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
           // Paksa periksa update setiap kali aplikasi dibuka

@@ -1,4 +1,22 @@
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 01:28 WITA  
+**Status Sesi:** SUKSES DIEKSEKUSI (Build v80.0) - Pembaruan Template Excel Jadwal Swap (55 Baris Penuh Shift 1 Persis Database `SCEDHULE`) & Pengaman Default Upload ke `Append`.
+
+---
+
+### 🌟 Progres Build v80.0 (Template Jadwal & Pengaman Upload):
+1. **Pembaruan Template Excel & CSV ([index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html) `downloadScheduleTemplateExcel`):**
+   - Header kolom disamakan persis dengan Google Sheets `SCEDHULE`: `TANGGAL`, `SHIFT`, `KODE UNIT`, `TIME SCH` (nama sheet `SCEDHULE`, seluruh sel terkunci teks `@`).
+   - Isi template diperbarui menjadi **55 baris penuh Shift 1** sesuai pola baku `11/12/2026` Shift 1 di database (urutan unit & jam: Kloter `07.00/10.00/14.00/17.00`, Kloter `09.00/13.00/16.00`, Kloter `08.00/11.00/15.00/18.00`), dengan kolom `TANGGAL` otomatis terisi tanggal hari ini format `DD/MM/YYYY`.
+2. **Pengaman Upload Jadwal ([index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html) `modalUploadScheduleExcel`):**
+   - Mengubah opsi radio default dari `Overwrite` menjadi **`Append` (Gabungkan ke Jadwal Saat Ini)** agar jadwal historis tidak ikut terhapus saat upload harian.
+3. **Bumping Versi & Validasi:**
+   - `APP_BUILD_ID = '2026.12.12.v80'` ([index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html)) dan `CACHE_NAME = 'charging-ev-v80'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
+   - Uji sintaks 16 script block (`validate_scripts.js`) dan verifikasi baris-demi-baris terhadap `SCEDHULE` `11/12/2026` Shift 1 di Supabase (`55/55` baris cocok, `0` mismatch).
+
+---
+
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 12 Desember 2026, Pukul 00:21 WITA  
 **Status Sesi:** SUKSES BACKUP PENUH KE SUPABASE & REKONSILIASI DOKUMEN SS (Build Aplikasi Aktif Tetap v79.0 · 0% Gangguan Lapangan).
 
