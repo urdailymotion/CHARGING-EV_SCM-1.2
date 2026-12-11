@@ -4,9 +4,12 @@
 *.md
 *.log
 *.zip
+*.pptx
+*.pdf
 *.js
 **/*.js
 assets/**
+docs/**
 .git/**
 scratch/**
 backup*/**

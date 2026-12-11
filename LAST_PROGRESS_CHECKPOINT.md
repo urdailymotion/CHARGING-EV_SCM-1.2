@@ -1,3 +1,42 @@
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 00:21 WITA  
+**Status Sesi:** SUKSES BACKUP PENUH KE SUPABASE & REKONSILIASI DOKUMEN SS (Build Aplikasi Aktif Tetap v79.0 · 0% Gangguan Lapangan).
+
+---
+
+### 🌟 Progres Sesi 08 – 12 Desember 2026:
+
+#### 1. Dokumentasi Suggestion System (`PPA-HO-F-COE-084`) per Sub-Menu:
+- Menambahkan presentasi sumber `docs/SS_EV_INTELLIGENCE_PPA-HO-F-COE-084.pptx` ke folder lokal `docs/` (diabaikan oleh `.claspignore`).
+- Membuat 3 deck PDF 16:9 mengikuti template korporat PPA Site BIB (`scratch/build_ss_pdfs.js`):
+  - `docs/SS_01_INPUT_DATA.pdf` (8 halaman)
+  - `docs/SS_02_OPERATION_DAN_POPULASI_UNIT.pdf` (11 halaman — Operation + Populasi Unit)
+  - `docs/SS_03_DATABASE_MANAGER.pdf` (8 halaman)
+
+#### 2. Backup Penuh Google Sheets → Supabase PostgreSQL (Mirror 100% Identik):
+- **Arsitektur & Keamanan:**
+  - Project Supabase: `Charging EV 1.2` (Free Plan: unlimited CRUD request, 500 MB DB, 5 GB egress/bln).
+  - Semua tabel di schema `public` mengaktifkan **RLS (`ENABLE ROW LEVEL SECURITY`)**.
+  - Kredensial `sb_secret_` disimpan hanya di file lokal ter-ignore `scratch/.env.supabase` (tidak pernah masuk Git atau `index.html`).
+- **6 Tabel Mirror Persis Nama Sheet & Kolom Google Sheets (`scratch/supabase_schema.sql`):**
+  1. `"DATA INPUT"` (**13.127 baris** — 22 kolom persis + `NO_BARIS` PK; format tampilan persis Google Sheets: `2026-12-11`, `25%`, `17:53`, `2,298.0`; termasuk menjaga 2 transaksi ID kembar `DA01/CHG/2026/SWAP/6732` pada unit `1613` & `1628` tetap utuh).
+  2. `"SCEDHULE"` (**4.682 baris** — `TANGGAL`, `SHIFT`, `KODE UNIT`, `TIME SCH` + `NO_BARIS` PK).
+  3. `"DATA PROBLEM"` (**110 baris** — 9 kolom lengkap).
+  4. `"POPULASI UNIT"` (**60 baris** — 3 kolom lengkap).
+  5. `"USER"` (**20 baris** — 7 kolom lengkap).
+  6. `"AUDIT LOG"` (**5 baris** — 5 kolom lengkap + `NO_BARIS` PK).
+- **Skrip Lokal:** `scratch/backup_sheets_to_supabase.js` dan verifikasi read-back `scratch/verify_supabase_exact.js` lulus 100% dengan jumlah baris cocok penuh.
+
+#### 3. Rencana Lanjutan (Saat Dilanjutkan Besok):
+1. **Sinkronisasi Inkremantal / Auto-Backup `06:45 WITA`:** Pasang trigger harian atau sinkronisasi dua arah Google Sheets ↔ Supabase.
+2. **Integrasi Supabase sebagai Database Utama Aplikasi (`index.html`):**
+   - Konfigurasi akses aman `sb_publishable_` + RLS policy yang sesuai (atau via endpoint proxy aman).
+   - Aktifkan auto-sequence server (`NO_BARIS` / `TRANSACTION ID`) agar 6 perangkat input bersamaan tidak bentrok ID (`6732`).
+   - Optimasi load awal + filter 1 bulan agar aplikasi jauh lebih ringan saat reload.
+3. **Eksekusi Fitur Tertunda dari Checkpoint 8 Nov:** Penambahan **"HM Sebelumnya" & "Delta HM"** (Kolom W & X).
+
+---
+
 # 📌 CHECKPOINT PROGRES & DISKUSI FITUR (CHARGING EV APP)
 **Tanggal Pencatatan:** 8 November 2026, Pukul 07:45 WITA  
 **Status Sesi:** TERSIMPAN (DISKUSI MATANG) - Perencanaan Fitur "HM Sebelumnya" & "Delta HM" (Form Input Transaksi & Penambahan Kolom W-X / 23-24 Database Google Sheets).
