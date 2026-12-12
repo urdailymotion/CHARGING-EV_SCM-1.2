@@ -3,7 +3,7 @@
 <head>
   <script>
     (function() {
-      var APP_BUILD_ID = '2026.12.12.v85';
+      var APP_BUILD_ID = '2026.12.12.v86';
       try {
         var lastBuild = localStorage.getItem('ppa_ev_app_build');
         if (lastBuild !== APP_BUILD_ID) {
@@ -13428,7 +13428,7 @@ html, body {
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Arsitektur Database</div>
-                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v85.0 • Supabase (Utama) + Google Sheets (Mirror)</div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v86.0 • Supabase (Utama) + Google Sheets (Mirror)</div>
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Lisensi</div>
@@ -16811,23 +16811,33 @@ window.VoltSupabase = (function() {
   async function rest(pathAndQuery, opts = {}) {
     const cfg = getSavedSupabaseConfig();
     const url = `${cfg.url}/rest/v1/${pathAndQuery}`;
-    const res = await fetch(url, {
-      ...opts,
-      headers: {
-        'apikey': cfg.publishableKey,
-        ...(opts.headers || {})
+    const timeoutMs = opts.timeoutMs || 12000;
+    const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => { try { controller.abort(); } catch (e) {} }, timeoutMs) : null;
+    try {
+      const fetchOpts = {
+        ...opts,
+        headers: {
+          'apikey': cfg.publishableKey,
+          ...(opts.headers || {})
+        }
+      };
+      delete fetchOpts.timeoutMs;
+      if (controller && !fetchOpts.signal) fetchOpts.signal = controller.signal;
+      const res = await fetch(url, fetchOpts);
+      const text = await res.text();
+      let json = null;
+      try { json = text ? JSON.parse(text) : null; } catch (e) {}
+      if (!res.ok) {
+        const msg = (json && (json.message || json.hint)) ? `${json.message || ''} ${json.hint || ''}`.trim() : `HTTP ${res.status}`;
+        const err = new Error(msg);
+        err.status = res.status;
+        throw err;
       }
-    });
-    const text = await res.text();
-    let json = null;
-    try { json = text ? JSON.parse(text) : null; } catch (e) {}
-    if (!res.ok) {
-      const msg = (json && (json.message || json.hint)) ? `${json.message || ''} ${json.hint || ''}`.trim() : `HTTP ${res.status}`;
-      const err = new Error(msg);
-      err.status = res.status;
-      throw err;
+      return { status: res.status, headers: res.headers, data: json };
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    return { status: res.status, headers: res.headers, data: json };
   }
 
   async function fetchCount(table) {
@@ -16904,8 +16914,38 @@ window.VoltSupabase = (function() {
 
     const fullRows = await fetchFullPaginated(table, 'NO_BARIS.asc');
     const nextCursor = maxUpdatedAt(fullRows, '');
-    await idbSet(cacheKey, { rows: fullRows, lastUpdatedAt: nextCursor });
-    return { rows: fullRows, hasChanges: true };
+    await idbSet(cacheKey, { rows: fullRows, lastUpdatedAt: nextCursor, isFull: true });
+    return { rows: fullRows, hasChanges: true, isFull: true };
+  }
+
+  let _bgArchivePromise = null;
+  async function syncFullArchiveInBackground(onArchiveLoaded) {
+    if (_bgArchivePromise) return _bgArchivePromise;
+    _bgArchivePromise = (async () => {
+      try {
+        const [fullSwaps, fullSch] = await Promise.all([
+          fetchFullPaginated('DATA INPUT', 'NO_BARIS.asc'),
+          fetchFullPaginated('SCEDHULE', 'NO_BARIS.asc')
+        ]);
+        await Promise.all([
+          idbSet('swaps', { rows: fullSwaps, lastUpdatedAt: maxUpdatedAt(fullSwaps, ''), isFull: true }),
+          idbSet('schedules', { rows: fullSch, lastUpdatedAt: maxUpdatedAt(fullSch, ''), isFull: true })
+        ]);
+        if (typeof onArchiveLoaded === 'function') {
+          onArchiveLoaded({
+            status: 'success',
+            source: 'supabase',
+            swaps: fullSwaps.map(mapSbSwapToApp),
+            schedules: fullSch.map(mapSbScheduleToApp)
+          });
+        }
+      } catch (e) {
+        console.warn('Background full archive sync notice:', e);
+      } finally {
+        _bgArchivePromise = null;
+      }
+    })();
+    return _bgArchivePromise;
   }
 
   function mapSbSwapToApp(r) {
@@ -17063,13 +17103,18 @@ window.VoltSupabase = (function() {
       }
     },
 
-    fetchAllData: async function(onFastHydrate) {
-      // 1. Hydrate instan dari IndexedDB (< 50ms) sambil menunggu delta terbaru dari cloud
+    fetchAllData: async function(onFastHydrate, onArchiveComplete) {
+      // 1. Cek cache IndexedDB dulu
       const [cSwaps, cSch, cSmall] = await Promise.all([
         idbGet('swaps'),
         idbGet('schedules'),
         idbGet('small_tables')
       ]);
+
+      const hasFullCache = !!(
+        cSwaps && cSwaps.isFull && Array.isArray(cSwaps.rows) && cSwaps.rows.length > 0 &&
+        cSch && cSch.isFull && Array.isArray(cSch.rows) && cSch.rows.length > 0
+      );
 
       let hydratedFromCache = false;
       if (cSwaps && Array.isArray(cSwaps.rows) && cSwaps.rows.length > 0 && typeof onFastHydrate === 'function') {
@@ -17087,28 +17132,68 @@ window.VoltSupabase = (function() {
         } catch (e) {}
       }
 
-      // 2. Tarik tabel kecil penuh (~10 KB total) + delta untuk DATA INPUT & SCEDHULE secara paralel
-      const [usersRes, probRes, unitRes, swapsDelta, schDelta] = await Promise.all([
+      // 2A. Jika cache sudah lengkap -> cukup tarik delta cepat (~300ms)!
+      if (hasFullCache) {
+        const [usersRes, probRes, unitRes, swapsDelta, schDelta] = await Promise.all([
+          rest('rpc/rpc_get_users_public', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
+          rest('DATA%20PROBLEM?select=*&limit=2000'),
+          rest('POPULASI%20UNIT?select=*&order=' + encodeURIComponent('KODE UNIT') + '.asc&limit=500'),
+          syncTableDelta('DATA INPUT', 'swaps'),
+          syncTableDelta('SCEDHULE', 'schedules')
+        ]);
+
+        const users = Array.isArray(usersRes.data) ? usersRes.data : [];
+        const problems = (Array.isArray(probRes.data) ? probRes.data : []).map(mapSbProblemToApp);
+        const populasi = (Array.isArray(unitRes.data) ? unitRes.data : []).map(mapSbUnitToApp);
+
+        await idbSet('small_tables', { users, problems, populasi, updatedAt: new Date().toISOString() });
+
+        return {
+          status: 'success',
+          source: 'supabase',
+          hydratedFromCache,
+          hasChanges: swapsDelta.hasChanges || schDelta.hasChanges || !hydratedFromCache,
+          swaps: swapsDelta.rows.map(mapSbSwapToApp),
+          schedules: schDelta.rows.map(mapSbScheduleToApp),
+          problems,
+          populasi,
+          users
+        };
+      }
+
+      // 2B. Muat cepat fase 1 (perangkat baru / cache kosong): hanya 500 terbaru (< 1 detik!), lalu arsip penuh diam-diam di latar
+      const [usersRes, probRes, unitRes, recentSwapsRes, recentSchRes] = await Promise.all([
         rest('rpc/rpc_get_users_public', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
         rest('DATA%20PROBLEM?select=*&limit=2000'),
         rest('POPULASI%20UNIT?select=*&order=' + encodeURIComponent('KODE UNIT') + '.asc&limit=500'),
-        syncTableDelta('DATA INPUT', 'swaps'),
-        syncTableDelta('SCEDHULE', 'schedules')
+        rest(`${encodeURIComponent('DATA INPUT')}?select=*&order=NO_BARIS.desc&limit=500`),
+        rest(`${encodeURIComponent('SCEDHULE')}?select=*&order=NO_BARIS.desc&limit=600`)
       ]);
 
       const users = Array.isArray(usersRes.data) ? usersRes.data : [];
       const problems = (Array.isArray(probRes.data) ? probRes.data : []).map(mapSbProblemToApp);
       const populasi = (Array.isArray(unitRes.data) ? unitRes.data : []).map(mapSbUnitToApp);
+      const recentSwaps = (Array.isArray(recentSwapsRes.data) ? recentSwapsRes.data : []).reverse();
+      const recentSch = (Array.isArray(recentSchRes.data) ? recentSchRes.data : []).reverse();
 
-      await idbSet('small_tables', { users, problems, populasi, updatedAt: new Date().toISOString() });
+      await Promise.all([
+        idbSet('small_tables', { users, problems, populasi, updatedAt: new Date().toISOString() }),
+        idbSet('swaps', { rows: recentSwaps, lastUpdatedAt: maxUpdatedAt(recentSwaps, ''), isFull: false }),
+        idbSet('schedules', { rows: recentSch, lastUpdatedAt: maxUpdatedAt(recentSch, ''), isFull: false })
+      ]);
+
+      if (typeof onArchiveComplete === 'function') {
+        setTimeout(() => { syncFullArchiveInBackground(onArchiveComplete); }, 350);
+      }
 
       return {
         status: 'success',
         source: 'supabase',
         hydratedFromCache,
-        hasChanges: swapsDelta.hasChanges || schDelta.hasChanges || !hydratedFromCache,
-        swaps: swapsDelta.rows.map(mapSbSwapToApp),
-        schedules: schDelta.rows.map(mapSbScheduleToApp),
+        hasChanges: true,
+        isPartialBoot: true,
+        swaps: recentSwaps.map(mapSbSwapToApp),
+        schedules: recentSch.map(mapSbScheduleToApp),
         problems,
         populasi,
         users
@@ -17608,6 +17693,20 @@ const gasSync = {
    */
   loadAll: function(onComplete, retryCount) {
     retryCount = retryCount || 0;
+    if (typeof onComplete === 'function') {
+      gasSync._loadCallbacks = gasSync._loadCallbacks || [];
+      gasSync._loadCallbacks.push(onComplete);
+    }
+    if (gasSync._inFlightLoad) return;
+
+    gasSync._inFlightLoad = true;
+    const finishLoad = function(ok) {
+      gasSync._inFlightLoad = false;
+      const cbs = gasSync._loadCallbacks || [];
+      gasSync._loadCallbacks = [];
+      cbs.forEach(cb => { try { cb(ok); } catch (e) {} });
+    };
+
     gasSync._showSyncBadge('⏳ Memuat data dari Supabase...', 'loading');
 
     // Flush antrean mirror Google Sheets di belakang layar
@@ -17615,26 +17714,32 @@ const gasSync = {
 
     if (typeof window.VoltSupabase === 'object' && typeof window.VoltSupabase.fetchAllData === 'function') {
       let fastRendered = false;
-      window.VoltSupabase.fetchAllData(function(cachedResult) {
-        fastRendered = true;
-        gasSync._processResult(cachedResult);
-      })
+      window.VoltSupabase.fetchAllData(
+        function(cachedResult) {
+          fastRendered = true;
+          gasSync._processResult(cachedResult);
+        },
+        function(fullArchiveResult) {
+          // Diam-diam lengkapi arsip penuh di memori setelah layar sudah siap dipakai
+          gasSync._processResult(fullArchiveResult);
+        }
+      )
       .then(function(result) {
         if (!fastRendered || result.hasChanges) {
           gasSync._processResult(result);
         } else {
           gasSync._showSyncBadge('Data Supabase sinkron (Cepat)', 'success');
         }
-        if (typeof onComplete === 'function') onComplete(true);
+        finishLoad(true);
       })
       .catch(function(err) {
         console.warn('Supabase load fallback ke GAS Sheets:', err);
-        gasSync._loadAllFromGasFallback(onComplete, retryCount);
+        gasSync._loadAllFromGasFallback(finishLoad, retryCount);
       });
       return;
     }
 
-    gasSync._loadAllFromGasFallback(onComplete, retryCount);
+    gasSync._loadAllFromGasFallback(finishLoad, retryCount);
   },
 
   _loadAllFromGasFallback: function(onComplete, retryCount) {
@@ -32782,7 +32887,7 @@ if (typeof window.updateDbStorageUI === 'function') {
   // PWA Service Worker Registration & Instant Auto-Update
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=85')
+      navigator.serviceWorker.register('./sw.js?v=86')
         .then(function(reg) {
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
           // Paksa periksa update setiap kali aplikasi dibuka

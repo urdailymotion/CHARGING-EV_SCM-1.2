@@ -1,4 +1,18 @@
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 20:16 WITA  
+**Status Sesi:** SUKSES DIEKSEKUSI (Build v86.0) - Optimasi Muat Awal 2-Fase (`< 1 detik` 500 Transaksi + 600 Jadwal Terbaru lalu Arsip Penuh di Latar Belakang) & Deduplikasi `loadAll`.
+
+---
+
+### 🌟 Progres Build v86.0 (Instant 2-Phase Supabase Boot & Timeout Guard):
+- **Fase 1 Muat Cepat (`VoltSupabase.fetchAllData` di [index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html)):** Saat perangkat pertama kali dibuka (`!isFull`), aplikasi hanya mengunduh `500` transaksi terbaru + `600` jadwal terbaru + tabel kecil (`~400 KB`) agar layar & form langsung siap dalam `~1 detik` tanpa mengunduh `8.4 MB` secara memblokir.
+- **Fase 2 Arsip Latar (`syncFullArchiveInBackground`):** Setelah aplikasi terbuka, sisa `13.225` baris `DATA INPUT` dan `4.737` baris `SCEDHULE` diunduh diam-diam di latar belakang ke IndexedDB (`isFull: true`) sehingga reload berikutnya langsung terbuka penuh dalam puluhan milidetik + delta ringan.
+- **Deduplikasi & Timeout Guard:** `gasSync.loadAll()` menggabungkan panggilan ganda bersamaan (`_inFlightLoad`) dan `rest()` memakai `AbortController` timeout `12 detik`.
+- Bump versi ke `APP_BUILD_ID = '2026.12.12.v86'`, `./sw.js?v=86`, `CACHE_NAME = 'charging-ev-v86'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
+
+---
+
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 12 Desember 2026, Pukul 20:03 WITA  
 **Status Sesi:** SUKSES DIEKSEKUSI (Build v85.0) - Supabase Resmi Jadi Database Utama (`VoltSupabase` + IndexedDB Delta Cache) & Mirror Diam-Diam Otomatis ke Google Sheets (`Code.gs` + Retry Queue).
 
