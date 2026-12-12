@@ -1,4 +1,28 @@
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 18:30 WITA  
+**Status Sesi:** SUKSES DIEKSEKUSI (Build v82.0) - Redesign Pengaturan Database Manager: Google Sheets (Utama Terkunci) + Supabase PostgreSQL (Standby Ready), Plan B Operator, & Penghentian Background Polling Firebase.
+
+---
+
+### 🌟 Progres Build v82.0 (Database Manager UI Redesign: Google Sheets Utama + Supabase Standby):
+1. **Penyederhanaan Tampilan `#dbPaneBackup` & Header ([index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html)):**
+   - Mengganti panel 1-kolom Firebase yang panjang dengan kartu 2-kolom ringkas `.sb-cloud-grid`: **Google Spreadsheet (Master Utama • Terkunci Aktif)** dan **Supabase PostgreSQL (`oumcqmycofyxpcphrimi.supabase.co` • Standby Siap Backup)**.
+   - Merapikan 5 chip tabel persis nama sheet Google Sheets (`DATA INPUT`, `DATA PROBLEM`, `SCEDHULE`, `POPULASI UNIT`, `USER`) dalam 1 baris dan mengubah pemilihan periode ke 3-tab horizontal `.db-seg-group`.
+   - Mengganti badge header `#topFirestoreStatusPill` menjadi `Sheets Utama • Supabase Standby`.
+2. **Modal Pengaturan Supabase 2-Kolom & Keamanan Frontend ([index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html)):**
+   - Mengganti modal konfigurasi 6 field Firebase (`#modalFirebaseConfig`) menjadi 2 field ringkas Supabase: `#sbProjectUrl` (`https://oumcqmycofyxpcphrimi.supabase.co`) dan `#sbPublishableKey` (`sb_publishable_...`), menolak tegas `sb_secret_`/`service_role` di sisi browser.
+   - Menghubungkan tombol **Uji Koneksi** (`handleTestFirebaseConnection` / `handleModalTestFirebaseConnection`) ke ping `GET <url>/rest/v1/` menggunakan header `apikey` tanpa `Authorization: Bearer`.
+3. **Pengaman Operasional Lapangan (`0%` Gangguan Manpower):**
+   - **Plan B Operator:** Menyembunyikan chip DB sekunder (`#chipTxFirebase` = `none`, `#pillInputFirebase` = `none`), sehingga operator lapangan hanya melihat `Database Aktif: Google Sheets`.
+   - `VoltFirebase.isConfigured()` dikunci `false` dan `startBackgroundPoller()` / listener `focus`/`visibilitychange` dimatikan agar refresh dan input tetap 100% lewat Google Sheets (`gasSync`).
+   - `DB_STORAGE_CONFIG` mengunci `saveToSheets: true` dan `saveToFirebase: false`.
+4. **Bumping Versi & Verifikasi:**
+   - `APP_BUILD_ID = '2026.12.12.v82'` ([index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html)), `navigator.serviceWorker.register('./sw.js?v=82')`, `CACHE_NAME = 'charging-ev-v82'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
+   - Lolos `node scratch/validate_scripts.js` (`16` script block), uji ID DOM & bebas token rahasia, serta verifikasi `vm` untuk `getDbStorageConfig()`, `saveDbStorageConfig()`, dan `VoltSupabase.normalizeUrl()`.
+
+---
+
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 12 Desember 2026, Pukul 01:55 WITA  
 **Status Sesi:** SUKSES DIEKSEKUSI (Build v81.0) - Pembaruan Template Excel Jadwal Swap Penuh `105` Baris (`55` Shift 1 + `50` Shift 2) Persis Acuan `Tamplat schedule.xlsx` & Default Upload `Append`.
 

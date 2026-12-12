@@ -3,7 +3,7 @@
 <head>
   <script>
     (function() {
-      var APP_BUILD_ID = '2026.12.12.v81';
+      var APP_BUILD_ID = '2026.12.12.v82';
       try {
         var lastBuild = localStorage.getItem('ppa_ev_app_build');
         if (lastBuild !== APP_BUILD_ID) {
@@ -8827,6 +8827,133 @@ html.needs-login .sidebar-backdrop {
   letter-spacing: 0.03em;
 }
 
+.sb-cloud-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.sb-cloud-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.sb-cloud-card.is-sheets {
+  border-left: 4px solid #16a34a;
+}
+
+.sb-cloud-card.is-supabase {
+  border-left: 4px solid #059669;
+}
+
+.sb-cloud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sb-cloud-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sb-cloud-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sb-cloud-ico.sheets {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.sb-cloud-ico.supabase {
+  background: #ecfdf5;
+  color: #059669;
+}
+
+.sb-cloud-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.sb-cloud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.db-seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.db-seg-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.db-seg-pill:has(input:checked) {
+  border-color: #059669;
+  background: #ecfdf5;
+}
+
+.db-seg-pill input[type="radio"] {
+  accent-color: #059669;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.db-seg-pill-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.db-seg-pill-sub {
+  display: block;
+  font-size: 10.5px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
 /* ==========================================================================
    ENHANCED FIREBASE CONNECTION HUB & BACKUP PIPELINE
    ========================================================================== */
@@ -11357,10 +11484,10 @@ html, body {
                 </button>
               </div>
               <div class="table-buttons-right" style="display: flex; align-items: center; gap: 8px;">
-                <div class="db-target-status-chip" id="chipTargetStatusTx" title="Target database penyimpanan aktif untuk input data baru" style="display: flex; align-items: center; gap: 6px; padding: 5px 11px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;">
-                  <span style="font-size: 11.5px; font-weight: 700; color: #475569;">Target Simpan:</span>
-                  <span class="chip-db-item chip-sheets" id="chipTxSheets" style="font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #e6f4ea; color: #008d4c; font-weight: 600; border: 1px solid #a8dab5;">Sheets</span>
-                  <span class="chip-db-item chip-firebase" id="chipTxFirebase" style="font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #fff7ed; color: #ea580c; font-weight: 600; border: 1px solid #fed7aa;">Firebase</span>
+                <div class="db-target-status-chip" id="chipTargetStatusTx" title="Database penyimpanan utama aktif: Google Sheets" style="display: flex; align-items: center; gap: 6px; padding: 5px 11px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;">
+                  <span style="font-size: 11.5px; font-weight: 700; color: #475569;">Database Aktif:</span>
+                  <span class="chip-db-item chip-sheets" id="chipTxSheets" style="font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #e6f4ea; color: #008d4c; font-weight: 700; border: 1px solid #a8dab5;">Google Sheets</span>
+                  <span class="chip-db-item chip-firebase" id="chipTxFirebase" style="display: none; font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #ecfdf5; color: #059669; font-weight: 600; border: 1px solid #a7f3d0;">Supabase</span>
                 </div>
               </div>
             </div>
@@ -12568,9 +12695,9 @@ html, body {
             </div>
           </div>
           <div class="db-header-actions">
-            <!-- Firestore Cloud Status Badge (Dipindahkan dari Header) -->
-            <div id="topFirestoreStatusPill" class="firestore-top-badge connecting" style="display: inline-flex;" title="Status Sinkronisasi Firebase Cloud Firestore">
-              <span class="dot pulse-yellow"></span> ⏳ Menghubungkan...
+            <!-- Cloud Database Status Badge -->
+            <div id="topFirestoreStatusPill" class="firestore-top-badge connected" style="display: inline-flex; background: #ecfdf5; color: #065f46; border-color: #a7f3d0;" title="Database Utama: Google Sheets | Cloud Backup: Supabase">
+              <span class="dot pulse-green"></span> Sheets Utama • Supabase Standby
             </div>
             <button type="button" class="btn-db-quick-backup" id="btnDbHeaderQuickBackup" title="Download cadangan data lengkap (JSON)">
               <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Backup JSON
@@ -12919,355 +13046,285 @@ html, body {
         <!-- ==================== TAB 6: BACKUP & PIN ==================== -->
         <div class="db-tab-pane" id="dbPaneBackup">
 
-          <!-- 1. DEDICATED FIREBASE CLOUD CONNECTION HUB -->
-          <div class="fb-hub-card" id="fbHubCard">
-            <div class="fb-hub-top">
-              <div class="fb-hub-brand">
-                <div class="fb-hub-icon-wrap"><svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
-                <div class="fb-hub-info">
-                  <div class="fb-hub-title-row">
-                    <span class="fb-hub-title">Firebase Cloud Firestore</span>
-                    <span class="fb-hub-status-pill disconnected" id="fbHubStatusPill">
-                      <span class="dot"></span> <span id="fbHubStatusText">Memeriksa Koneksi...</span>
-                    </span>
+          <!-- 1. RINGKASAN KONEKSI DATABASE: GOOGLE SHEETS (UTAMA) & SUPABASE (STANDBY) -->
+          <div class="sb-cloud-grid" id="fbHubCard">
+            <!-- Kartu 1: Google Spreadsheet (Utama Aktif) -->
+            <div class="sb-cloud-card is-sheets">
+              <div class="sb-cloud-head">
+                <div class="sb-cloud-brand">
+                  <div class="sb-cloud-ico sheets">
+                    <svg class="svg-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
                   </div>
-                  <span class="fb-hub-sub" id="fbHubSubText">
-                    Database cloud terdistribusi dengan sinkronisasi realtime untuk seluruh stasiun swap operasional.
-                  </span>
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <strong style="font-size:14.5px;color:#0f172a;">Google Spreadsheet</strong>
+                      <span class="db-badge-pill pill-emerald">Utama • Aktif</span>
+                    </div>
+                    <div style="font-size:11.5px;color:#64748b;margin-top:2px;">Database operasional utama seluruh stasiun swap (GAS @122).</div>
+                  </div>
+                </div>
+                <a href="https://docs.google.com/spreadsheets/d/1k63AKsRQ8WK1m37akbX9nxcEA2TVOJiKjRiQhj-4Phs/edit" target="_blank" rel="noopener noreferrer" class="btn-db-open-sheet" style="padding:7px 12px;font-size:11.5px;">
+                  Buka Sheet ↗
+                </a>
+              </div>
+              <div class="sb-cloud-meta">
+                <span><strong>Master:</strong> CHARGING EV 1.2 (22 Kolom DATA INPUT)</span>
+                <span style="color:#15803d;font-weight:700;">● Simpan Utama Aktif</span>
+              </div>
+            </div>
+
+            <!-- Kartu 2: Supabase PostgreSQL (Standby / Persiapan) -->
+            <div class="sb-cloud-card is-supabase">
+              <div class="sb-cloud-head">
+                <div class="sb-cloud-brand">
+                  <div class="sb-cloud-ico supabase">
+                    <svg class="svg-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                  </div>
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <strong style="font-size:14.5px;color:#0f172a;">Supabase Cloud PostgreSQL</strong>
+                      <span class="fb-hub-status-pill connected" id="fbHubStatusPill" style="padding:2px 9px;font-size:10.5px;">
+                        <span class="dot"></span> <span id="fbHubStatusText">Standby • Backup Siap</span>
+                      </span>
+                    </div>
+                    <div class="fb-hub-sub" id="fbHubSubText" style="font-size:11.5px;margin-top:2px;">
+                      Mirror 6 tabel siap pakai tanpa mengganggu penyimpanan utama Google Sheets.
+                    </div>
+                  </div>
+                </div>
+                <div class="sb-cloud-actions">
+                  <button type="button" class="btn-fb-test" id="btnTestFbConnection" onclick="handleTestFirebaseConnection()" style="padding:6px 11px;font-size:11.5px;">
+                    <svg class="svg-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    <span id="btnTestFbText">Uji Koneksi</span>
+                  </button>
+                  <button type="button" class="btn-fb-outline" onclick="openFirebaseConfigModal()" style="padding:6px 11px;font-size:11.5px;color:#059669;border-color:#a7f3d0;">
+                    Atur Key
+                  </button>
                 </div>
               </div>
-
-              <div class="fb-hub-actions">
-                <button type="button" class="btn-fb-test" id="btnTestFbConnection" onclick="handleTestFirebaseConnection()" title="Uji Ketersediaan Koneksi Firebase">
-                  <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <span id="btnTestFbText">Uji Koneksi</span>
-                </button>
-                <button type="button" class="btn-fb-outline" onclick="openFirebaseConfigModal()" title="Konfigurasi Kredensial Firebase">
-                  Atur Kredensial
-                </button>
-                <button type="button" class="btn-fb-migrate" id="btnStartFirebaseMigration" onclick="triggerFirebaseMigration()" title="Migrasikan Semua Data Lokal ke Cloud Firestore">
-                  <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Migrasi 1-Click
-                </button>
+              <div class="sb-cloud-meta">
+                <span><strong>URL:</strong> <span id="fbDetailProjectId" style="font-family:var(--font-mono,monospace);">oumcqmycofyxpcphrimi.supabase.co</span></span>
+                <span><strong>Status:</strong> <span id="fbDetailSyncStatus" style="color:#059669;font-weight:700;">Standby (6 Tabel Mirror)</span> &nbsp;•&nbsp; <span id="fbDetailLastPing">Siap Diuji</span></span>
               </div>
+              <span id="fbDetailAuthDomain" style="display:none;">ap-southeast-1</span>
+              <span id="badgeFirebaseStatus" style="display:none;"></span>
+              <span id="badgeSheetsStatus" style="display:none;"></span>
+              <button type="button" id="btnStartFirebaseMigration" style="display:none;" aria-hidden="true"></button>
             </div>
-
-            <div class="fb-hub-details-grid">
-              <div class="fb-detail-col">
-                <span class="fb-detail-label">Project ID</span>
-                <span class="fb-detail-value" id="fbDetailProjectId">-</span>
-              </div>
-              <div class="fb-detail-col">
-                <span class="fb-detail-label">Auth Domain</span>
-                <span class="fb-detail-value" id="fbDetailAuthDomain">-</span>
-              </div>
-              <div class="fb-detail-col">
-                <span class="fb-detail-label">Status Sinkronisasi</span>
-                <span class="fb-detail-value" id="fbDetailSyncStatus" style="font-family: inherit; font-size: 11.5px;">-</span>
-              </div>
-              <div class="fb-detail-col">
-                <span class="fb-detail-label">Respons Terakhir</span>
-                <span class="fb-detail-value" id="fbDetailLastPing" style="font-family: inherit; font-size: 11.5px;">-</span>
-              </div>
-            </div>
-            
-            <!-- Compatibility elements for existing badge handlers -->
-            <span id="badgeFirebaseStatus" style="display: none;"></span>
-            <span id="badgeSheetsStatus" style="display: none;"></span>
           </div>
 
-          <!-- 2. TWO-COLUMN WORKFLOW -->
+          <!-- 2. TWO-COLUMN WORKFLOW (RINGKAS & SEIMBANG) -->
           <div class="db-backup-two-col">
-            
-            <!-- ================= LEFT COLUMN: MAIN BACKUP TO GOOGLE SHEETS ================= -->
-            <div class="db-backup-col-main">
 
+            <!-- ================= LEFT COLUMN: SINKRONISASI & BACKUP ================= -->
+            <div class="db-backup-col-main">
               <div class="panel-card db-backup-card">
                 <div class="panel-header-ent">
                   <div class="panel-title-ent">
-                    <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Sinkronisasi Database &amp; Target Simpan Input Data
+                    <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Sinkronisasi &amp; Target Database
                   </div>
-                  <span class="db-badge-pill pill-emerald" id="lblSyncModeBadge">Dual Sync (Sheets + Firebase)</span>
+                  <span class="db-badge-pill pill-emerald" id="lblSyncModeBadge">Google Sheets Utama</span>
                 </div>
                 <div class="panel-body">
-                  
-                  <!-- Pipeline Visual Flow -->
-                  <div class="db-pipeline-flow">
-                    <div class="db-pipeline-step">
-                      <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg> Cloud Firestore
-                    </div>
-                    <span class="db-pipeline-arrow">→</span>
-                    <div class="db-pipeline-step">
-                      <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Filter &amp; Deduplikasi
-                    </div>
-                    <span class="db-pipeline-arrow">→</span>
-                    <div class="db-pipeline-step">
-                      <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Google Sheets Master
-                    </div>
-                    <div style="margin-left: auto; font-size: 11px; color: #047857; font-weight: 600;" id="txtPipelineStatus">
-                      Auto-Resume Aktif
-                    </div>
+
+                  <!-- Alur Singkat -->
+                  <div class="db-pipeline-flow" style="padding:8px 12px;margin-bottom:14px;">
+                    <div class="db-pipeline-step">Google Sheets Master (Utama)</div>
+                    <span class="db-pipeline-arrow">⇄</span>
+                    <div class="db-pipeline-step">Validasi &amp; Deduplikasi</div>
+                    <span class="db-pipeline-arrow">⇄</span>
+                    <div class="db-pipeline-step">Supabase Cloud (Mirror)</div>
+                    <div style="margin-left:auto;font-size:11px;color:#047857;font-weight:700;" id="txtPipelineStatus">Mode Aman Aktif</div>
                   </div>
 
-                  <p class="db-backup-desc">
-                    Pusat kontrol integrasi &amp; sinkronisasi database. Tentukan target database aktif (Google Sheets, Firebase, atau Keduanya), lakukan sinkronisasi 1-klik, dan data yang diinput selanjutnya akan otomatis disimpan ke database yang Anda pilih.
-                  </p>
-
-                  <!-- LANGKAH 1: PILIH TARGET DATABASE AKTIF -->
-                  <div class="db-backup-section-group" style="background: rgba(11, 83, 148, 0.05); border: 1.5px solid rgba(11, 83, 148, 0.22); border-radius: 9px; padding: 14px 16px; margin-bottom: 16px;">
-                    <div class="db-section-group-header" style="margin-bottom: 8px;">
-                      <span class="db-section-step-badge" style="background: #0b5394;">1</span>
-                      <label class="db-section-group-title" style="font-weight: 700; color: #0b5394;">PILIH TARGET DATABASE AKTIF (LOKASI SIMPAN &amp; SINKRONISASI):</label>
+                  <!-- LANGKAH 1: TARGET SIMPAN -->
+                  <div class="db-backup-section-group" style="margin-bottom:14px;">
+                    <div class="db-section-group-header" style="margin-bottom:8px;">
+                      <span class="db-section-step-badge" style="background:#059669;">1</span>
+                      <label class="db-section-group-title">TARGET PENYIMPANAN AKTIF:</label>
                     </div>
-                    <p style="font-size: 12px; color: #475569; margin-bottom: 12px; line-height: 1.5;">
-                      <strong>Petunjuk:</strong> Centang database yang diinginkan. Klik <strong>"SINKRONISASI DATABASE SEKARANG"</strong> di bawah untuk menyinkronkan data, dan setiap transaksi baru yang diinput selanjutnya akan otomatis tersimpan ke database yang aktif dicentang.
-                    </p>
-
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;">
-                      <!-- TARGET 1: GOOGLE SPREADSHEET -->
-                      <label class="db-table-chip-card" id="cardTargetSheets" style="cursor: pointer; border: 2px solid #00a65a; background: #ffffff; padding: 10px 14px; border-radius: 8px; display: flex; align-items: flex-start; gap: 10px; transition: all 0.2s ease;">
-                        <input type="checkbox" id="chkTargetGoogleSheets" checked style="width: 20px; height: 20px; accent-color: #00a65a; margin-top: 2px; cursor: pointer;">
-                        <div class="db-chip-content" style="width: 100%;">
-                          <div class="db-chip-title-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <span class="db-chip-title" style="color: #008d4c; font-size: 13.5px; font-weight: 700;">Google Spreadsheet</span>
-                            <span class="db-chip-badge" style="background: #e6f4ea; color: #008d4c; border: 1px solid #a8dab5; padding: 2px 7px; border-radius: 4px; font-size: 10.5px; font-weight: 700;">GAS Warehouse</span>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+                      <label class="db-table-chip-card" id="cardTargetSheets" style="cursor:not-allowed;border:1.5px solid #16a34a;background:#f0fdf4;padding:9px 12px;border-radius:8px;display:flex;align-items:center;gap:10px;">
+                        <input type="checkbox" id="chkTargetGoogleSheets" checked disabled style="width:17px;height:17px;accent-color:#16a34a;">
+                        <div style="width:100%;">
+                          <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="color:#15803d;font-size:12.5px;">Google Spreadsheet</strong>
+                            <span style="background:#dcfce7;color:#15803d;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:800;">UTAMA</span>
                           </div>
-                          <span class="db-chip-sub" style="font-size: 11.5px; color: #64748b; line-height: 1.4;">Data dicadangkan dan disimpan langsung ke Google Spreadsheet Master PPA.</span>
+                          <span style="font-size:11px;color:#475569;">Terkunci aktif selama masa persiapan.</span>
                         </div>
                       </label>
 
-                      <!-- TARGET 2: FIREBASE CLOUD FIRESTORE -->
-                      <label class="db-table-chip-card" id="cardTargetFirebase" style="cursor: pointer; border: 2px solid #ea580c; background: #ffffff; padding: 10px 14px; border-radius: 8px; display: flex; align-items: flex-start; gap: 10px; transition: all 0.2s ease;">
-                        <input type="checkbox" id="chkTargetFirebase" checked style="width: 20px; height: 20px; accent-color: #ea580c; margin-top: 2px; cursor: pointer;">
-                        <div class="db-chip-content" style="width: 100%;">
-                          <div class="db-chip-title-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <span class="db-chip-title" style="color: #c2410c; font-size: 13.5px; font-weight: 700;">Firebase Firestore</span>
-                            <span class="db-chip-badge" style="background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; padding: 2px 7px; border-radius: 4px; font-size: 10.5px; font-weight: 700;">Realtime Cloud</span>
+                      <label class="db-table-chip-card" id="cardTargetFirebase" style="cursor:pointer;border:1.5px solid #cbd5e1;background:#ffffff;padding:9px 12px;border-radius:8px;display:flex;align-items:center;gap:10px;">
+                        <input type="checkbox" id="chkTargetFirebase" style="width:17px;height:17px;accent-color:#059669;">
+                        <div style="width:100%;">
+                          <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="color:#065f46;font-size:12.5px;">Supabase PostgreSQL</strong>
+                            <span id="lblSupabaseModeTag" style="background:#f1f5f9;color:#475569;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:800;">STANDBY</span>
                           </div>
-                          <span class="db-chip-sub" style="font-size: 11.5px; color: #64748b; line-height: 1.4;">Data disinkronkan ke Cloud Firestore secara instan realtime tanpa latensi.</span>
+                          <span style="font-size:11px;color:#64748b;">Siap digunakan tanpa mengalihkan Sheets.</span>
                         </div>
                       </label>
                     </div>
                   </div>
 
-                  <!-- LANGKAH 2: PILIH DATA MASTER YANG INGIN DISINKRONKAN -->
-                  <div class="db-backup-section-group">
+                  <!-- LANGKAH 2: PILIH DATA MASTER -->
+                  <div class="db-backup-section-group" style="margin-bottom:14px;">
                     <div class="db-section-group-header">
                       <span class="db-section-step-badge">2</span>
-                      <label class="db-section-group-title">PILIH DATA MASTER YANG INGIN DISINKRONKAN:</label>
+                      <label class="db-section-group-title">PILIH TABEL DATA:</label>
                       <div class="db-quick-table-actions">
-                        <button type="button" class="btn-link-action" id="btnSelectDailyOnly">Hanya Transaksi &amp; Masalah</button>
+                        <button type="button" class="btn-link-action" id="btnSelectDailyOnly">Harian</button>
                         <span class="sep">•</span>
-                        <button type="button" class="btn-link-action" id="btnSelectAllTables">Pilih Semua</button>
+                        <button type="button" class="btn-link-action" id="btnSelectAllTables">Semua</button>
                       </div>
                     </div>
 
                     <div class="db-table-chips-grid">
                       <label class="db-table-chip-card">
                         <input type="checkbox" id="chkBackupSwaps" checked>
-                        <div class="db-chip-content" style="width: 100%;">
+                        <div class="db-chip-content" style="width:100%;">
                           <div class="db-chip-title-row">
                             <span class="db-chip-title">DATA INPUT</span>
                             <span class="db-chip-badge" id="cntBackupSwaps">0</span>
                           </div>
-                          <span class="db-chip-sub">Transaksi Battery Swap</span>
                         </div>
                       </label>
 
                       <label class="db-table-chip-card">
                         <input type="checkbox" id="chkBackupProblems" checked>
-                        <div class="db-chip-content" style="width: 100%;">
+                        <div class="db-chip-content" style="width:100%;">
                           <div class="db-chip-title-row">
                             <span class="db-chip-title">DATA PROBLEM</span>
                             <span class="db-chip-badge" id="cntBackupProblems">0</span>
                           </div>
-                          <span class="db-chip-sub">Log Problem &amp; Downtime</span>
                         </div>
                       </label>
 
                       <label class="db-table-chip-card">
                         <input type="checkbox" id="chkBackupSchedules" checked>
-                        <div class="db-chip-content" style="width: 100%;">
+                        <div class="db-chip-content" style="width:100%;">
                           <div class="db-chip-title-row">
-                            <span class="db-chip-title">SCHEDULE</span>
+                            <span class="db-chip-title">SCEDHULE</span>
                             <span class="db-chip-badge" id="cntBackupSchedules">0</span>
                           </div>
-                          <span class="db-chip-sub">Jadwal Swap Unit EV</span>
                         </div>
                       </label>
 
                       <label class="db-table-chip-card">
                         <input type="checkbox" id="chkBackupUnits" checked>
-                        <div class="db-chip-content" style="width: 100%;">
+                        <div class="db-chip-content" style="width:100%;">
                           <div class="db-chip-title-row">
                             <span class="db-chip-title">POPULASI UNIT</span>
                             <span class="db-chip-badge" id="cntBackupUnits">0</span>
                           </div>
-                          <span class="db-chip-sub">Master Armada DT 90T</span>
                         </div>
                       </label>
 
                       <label class="db-table-chip-card">
                         <input type="checkbox" id="chkBackupUsers" checked>
-                        <div class="db-chip-content" style="width: 100%;">
+                        <div class="db-chip-content" style="width:100%;">
                           <div class="db-chip-title-row">
                             <span class="db-chip-title">USER</span>
                             <span class="db-chip-badge" id="cntBackupUsers">0</span>
                           </div>
-                          <span class="db-chip-sub">Akun &amp; Kredensial</span>
                         </div>
                       </label>
                     </div>
                   </div>
 
-                  <!-- LANGKAH 3: STRATEGI TANGGAL DATA -->
-                  <div class="db-backup-section-group" style="margin-top: 14px;">
-                    <div class="db-section-group-header">
+                  <!-- LANGKAH 3: PERIODE DATA (RINGKAS SEGMENTED TABS) -->
+                  <div class="db-backup-section-group" style="margin-bottom:12px;">
+                    <div class="db-section-group-header" style="margin-bottom:8px;">
                       <span class="db-section-step-badge">3</span>
-                      <label class="db-section-group-title">STRATEGI TANGGAL DATA:</label>
+                      <label class="db-section-group-title">PERIODE DATA:</label>
+                      <span style="margin-left:auto;font-size:11px;color:#64748b;">Backup terakhir: <strong id="lblCutoffDateInfo">-</strong></span>
                     </div>
 
-                    <div class="db-date-strategy-grid">
-                      <!-- Option A: All Historical Data -->
-                      <label class="db-strategy-card">
+                    <div class="db-seg-group">
+                      <label class="db-seg-pill">
                         <input type="radio" name="dbDateStrategy" value="all" checked id="radioDateStrategyAll">
-                        <div class="db-strategy-content">
-                          <div class="db-strategy-header">
-                            <strong>Semua Data (Rekomendasi: 100% Lengkap dari Firebase)</strong>
-                            <span class="db-strategy-tag tag-all">All History &amp; Cloud</span>
-                          </div>
-                          <p class="db-strategy-desc">
-                            Mencadangkan seluruh data operasional dari Firebase Cloud Firestore ke Google Spreadsheet Master tanpa batasan tanggal.
-                          </p>
+                        <div>
+                          <span class="db-seg-pill-title">Semua Data</span>
+                          <span class="db-seg-pill-sub">100% Lengkap</span>
                         </div>
                       </label>
-
-                      <!-- Option B: Auto-Resume -->
-                      <label class="db-strategy-card">
+                      <label class="db-seg-pill">
                         <input type="radio" name="dbDateStrategy" value="auto" id="radioDateStrategyAuto">
-                        <div class="db-strategy-content">
-                          <div class="db-strategy-header">
-                            <strong>Lanjutkan dari Backup Terakhir (Incremental)</strong>
-                            <span class="db-strategy-tag tag-auto">Auto-Resume</span>
-                          </div>
-                          <p class="db-strategy-desc">
-                            Hanya mengirim data setelah tanggal backup terakhir (<strong id="lblCutoffDateInfo">-</strong>) s/d hari ini.
-                          </p>
+                        <div>
+                          <span class="db-seg-pill-title">Incremental</span>
+                          <span class="db-seg-pill-sub">Data Terbaru Saja</span>
                         </div>
                       </label>
-
-                      <!-- Option C: Custom Date Range -->
-                      <label class="db-strategy-card">
+                      <label class="db-seg-pill">
                         <input type="radio" name="dbDateStrategy" value="range" id="radioDateStrategyRange">
-                        <div class="db-strategy-content">
-                          <div class="db-strategy-header">
-                            <strong>Kustom Rentang Tanggal Tertentu</strong>
-                            <span class="db-strategy-tag tag-custom">Pilih Tanggal</span>
-                          </div>
-                          <p class="db-strategy-desc">
-                            Tentukan periode tanggal awal dan akhir yang ingin dibackup ke Google Sheets:
-                          </p>
-                          <div class="db-date-inputs-row" id="wrapCustomDateInputs" style="margin-top: 8px;">
-                            <div class="db-date-input-group">
-                              <label>Dari Tanggal:</label>
-                              <input type="date" id="inpBackupStartDate" class="form-control-ent">
-                            </div>
-                            <div class="db-date-input-group">
-                              <label>Sampai Tanggal:</label>
-                              <input type="date" id="inpBackupEndDate" class="form-control-ent">
-                            </div>
-                          </div>
+                        <div>
+                          <span class="db-seg-pill-title">Pilih Tanggal</span>
+                          <span class="db-seg-pill-sub">Rentang Kustom</span>
                         </div>
                       </label>
                     </div>
-                  </div>
 
-                  <!-- KALKULASI DATA -->
-                  <div class="db-backup-preview-box" id="dbBackupPreviewBox">
-                    <div class="db-preview-icon"><svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
-                    <div class="db-preview-text">
-                      <span class="db-preview-label">Kalkulasi Data yang Siap Dikirim:</span>
-                      <strong class="db-preview-val" id="txtBackupCountPreview">Memuat data...</strong>
+                    <div class="db-date-inputs-row" id="wrapCustomDateInputs" style="display:none;margin-top:10px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+                      <div class="db-date-input-group">
+                        <label>Dari:</label>
+                        <input type="date" id="inpBackupStartDate" class="form-control-ent">
+                      </div>
+                      <div class="db-date-input-group">
+                        <label>Sampai:</label>
+                        <input type="date" id="inpBackupEndDate" class="form-control-ent">
+                      </div>
                     </div>
                   </div>
 
-                  <!-- ACTION BUTTONS -->
-                  <div class="db-backup-hero-actions" style="margin-top: 16px;">
-                    <button type="button" class="btn-db-hero-backup" id="btnDbBackupAllToSheets">
-                      <span class="btn-icon"><svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-                      <span class="btn-text">SINKRONISASI DATABASE SEKARANG</span>
-                    </button>
+                  <!-- KALKULASI RINGKAS & AKSI -->
+                  <div class="db-backup-preview-box" id="dbBackupPreviewBox" style="margin-top:10px;padding:9px 12px;">
+                    <div class="db-preview-text" style="width:100%;">
+                      <span class="db-preview-label">Siap Diproses:</span>
+                      <strong class="db-preview-val" id="txtBackupCountPreview" style="font-size:12.5px;">Memuat data...</strong>
+                    </div>
+                  </div>
 
-                    <a href="https://docs.google.com/spreadsheets/d/1k63AKsRQ8WK1m37akbX9nxcEA2TVOJiKjRiQhj-4Phs/edit" target="_blank" rel="noopener noreferrer" class="btn-db-open-sheet" title="Buka Spreadsheet di Tab Baru">
-                      Buka Spreadsheet Master ↗
-                    </a>
+                  <div class="db-backup-hero-actions" style="margin-top:12px;">
+                    <button type="button" class="btn-db-hero-backup" id="btnDbBackupAllToSheets" style="padding:10px 18px;font-size:13px;">
+                      <span class="btn-text">Sinkronkan ke Google Sheets</span>
+                    </button>
+                    <span style="font-size:11.5px;color:#64748b;margin-left:auto;">Terakhir: <strong id="txtLastSheetsBackupTime" style="color:#334155;">-</strong> • <span id="txtLastSheetsBackupUser">-</span></span>
                   </div>
 
                   <!-- MULTI-STEP PROGRESS BOX -->
                   <div id="dbBackupSyncProgress" class="db-sync-progress-box" style="display: none;">
                     <div class="db-sync-stepper">
-                      <div class="db-step-item" id="stepSync1">
-                        <span class="db-step-num">1</span>
-                        <span>Cek Cloud</span>
-                      </div>
+                      <div class="db-step-item" id="stepSync1"><span class="db-step-num">1</span><span>Cek Data</span></div>
                       <span class="db-step-sep"></span>
-                      <div class="db-step-item" id="stepSync2">
-                        <span class="db-step-num">2</span>
-                        <span>Snapshot Data</span>
-                      </div>
+                      <div class="db-step-item" id="stepSync2"><span class="db-step-num">2</span><span>Siapkan</span></div>
                       <span class="db-step-sep"></span>
-                      <div class="db-step-item" id="stepSync3">
-                        <span class="db-step-num">3</span>
-                        <span>Tulis ke Sheets</span>
-                      </div>
+                      <div class="db-step-item" id="stepSync3"><span class="db-step-num">3</span><span>Tulis ke Sheets</span></div>
                       <span class="db-step-sep"></span>
-                      <div class="db-step-item" id="stepSync4">
-                        <span class="db-step-num">4</span>
-                        <span>Selesai</span>
-                      </div>
+                      <div class="db-step-item" id="stepSync4"><span class="db-step-num">4</span><span>Selesai</span></div>
                     </div>
-                    <div class="db-progress-bar-wrap">
-                      <div class="db-progress-bar-fill" id="dbBackupProgressBar"></div>
-                    </div>
+                    <div class="db-progress-bar-wrap"><div class="db-progress-bar-fill" id="dbBackupProgressBar"></div></div>
                     <div class="db-progress-status-text" id="dbBackupProgressText">Memulai sinkronisasi data...</div>
-                  </div>
-
-                  <!-- RIWAYAT BACKUP TERAKHIR -->
-                  <div style="margin-top: 14px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 11.5px; color: #64748b; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                    <div>
-                      <span><svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Riwayat Backup Terakhir:</span>
-                      <strong style="color: #334155; margin-left: 4px;" id="txtLastSheetsBackupTime">Belum ada riwayat backup</strong>
-                    </div>
-                    <span id="txtLastSheetsBackupUser">Oleh: -</span>
                   </div>
 
                 </div>
               </div>
-
             </div>
 
-            <!-- ================= RIGHT COLUMN: EXCEL & OFFLINE JSON ================= -->
+            <!-- ================= RIGHT COLUMN: EXCEL, JSON & PEMELIHARAAN ================= -->
             <div class="db-backup-col-side">
 
               <!-- CARD 1: EKSPOR EXCEL -->
               <div class="panel-card db-backup-card">
                 <div class="panel-header-ent">
-                  <div class="panel-title-ent">
-                    <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Ekspor Microsoft Excel (.xlsx)
-                  </div>
+                  <div class="panel-title-ent">Ekspor Excel (.xlsx)</div>
                   <span class="db-badge-pill pill-emerald">XLSX Ready</span>
                 </div>
                 <div class="panel-body">
-                  <p class="db-backup-desc" style="margin-bottom: 12px;">
-                    Unduh data dalam format file Microsoft Excel (.xlsx) murni dengan format tabel rapi:
-                  </p>
-
                   <button type="button" class="btn-db-action-excel-master" id="btnDbExportAllExcel">
-                    <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Unduh Master Excel (.xlsx All-in-One)
+                    <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Unduh Master Excel (All-in-One)
                   </button>
-                  <div class="db-hint-text" style="margin-top: 6px; margin-bottom: 12px;">
-                    Berisi 5 sheet: <strong>USERS</strong>, <strong>SWAP</strong>, <strong>PROBLEM</strong>, <strong>JADWAL</strong>, &amp; <strong>ARMADA</strong>.
-                  </div>
-
-                  <div class="db-csv-buttons-flex">
+                  <div class="db-csv-buttons-flex" style="margin-top:10px;">
                     <button type="button" class="btn-db-csv-chip" id="btnDbExportUsersExcel">Users</button>
                     <button type="button" class="btn-db-csv-chip" id="btnDbExportSwapsExcel">Swaps</button>
                     <button type="button" class="btn-db-csv-chip" id="btnDbExportProblemsExcel">Problems</button>
@@ -13278,175 +13335,68 @@ html, body {
               </div>
 
               <!-- CARD 2: CADANGAN JSON OFFLINE -->
-              <div class="panel-card db-backup-card" style="margin-top: 16px;">
+              <div class="panel-card db-backup-card" style="margin-top:14px;">
                 <div class="panel-header-ent">
-                  <div class="panel-title-ent">
-                    Cadangan JSON Offline
-                  </div>
-                  <span class="db-badge-pill pill-slate">JSON Format</span>
+                  <div class="panel-title-ent">Cadangan JSON</div>
+                  <span class="db-badge-pill pill-slate">JSON</span>
                 </div>
                 <div class="panel-body">
-                  <p class="db-backup-desc" style="margin-bottom: 12px;">
-                    Arsip lengkap berkas JSON terstruktur atau pulihkan sistem dari berkas sebelumnya:
-                  </p>
-
-                  <div class="db-backup-action-box" style="margin-bottom: 10px;">
-                    <button type="button" class="btn-db-action-primary" id="btnDbExportAllJson" style="width: 100%; justify-content: center;">
-                      <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Unduh Full Backup JSON
-                    </button>
-                  </div>
-
-                  <div class="db-backup-action-box">
-                    <input type="file" id="dbImportFileInput" accept=".json" style="display: none;">
-                    <button type="button" class="btn-db-action-secondary" id="btnDbTriggerImport" style="width: 100%; justify-content: center;">
-                      <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Pulihkan / Restore Data JSON...
-                    </button>
+                  <div style="display:grid;gap:8px;">
+                    <button type="button" class="btn-db-action-primary" id="btnDbExportAllJson" style="width:100%;justify-content:center;">Unduh Full Backup JSON</button>
+                    <input type="file" id="dbImportFileInput" accept=".json" style="display:none;">
+                    <button type="button" class="btn-db-action-secondary" id="btnDbTriggerImport" style="width:100%;justify-content:center;">Pulihkan / Restore JSON...</button>
                   </div>
                 </div>
               </div>
 
-              <!-- PROGRESS BAR MIGRASI FIREBASE (JIKA DIAKTIFKAN) -->
-              <div id="fbMigrationProgressBox" style="display: none; margin-top: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
-                <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 6px;">
-                  <span id="fbMigrationLabel" style="color: #0284c7;">Mengunggah data ke Firestore...</span>
-                  <span id="fbMigrationPct" style="color: #0284c7;">0%</span>
-                </div>
-                <div style="width: 100%; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden;">
-                  <div id="fbMigrationBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #ea580c, #16a34a); transition: width 0.2s ease;"></div>
-                </div>
+              <!-- PROGRESS BAR MIGRASI (HIDDEN COMPATIBILITY) -->
+              <div id="fbMigrationProgressBox" style="display:none;">
+                <span id="fbMigrationLabel"></span><span id="fbMigrationPct"></span>
+                <div id="fbMigrationBar"></div>
               </div>
 
-              <!-- CARD 3: DANGER ZONE (KOSONGKAN TAMPILAN WEB) -->
-              <div class="db-danger-zone">
-                <div class="db-danger-header">
-                  <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> ZONA PEMELIHARAAN SISTEM
-                </div>
-                <p class="db-danger-desc">
-                  Tombol di bawah hanya mengosongkan cache memori di browser ini untuk troubleshooting tampilan. Data utama di Firebase Firestore dan Spreadsheet Master tetap aman tersimpan.
-                </p>
-                <button type="button" class="btn-db-reset-cache" onclick="safeResetOperationalData()" style="width: 100%; justify-content: center;">
-                  <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Kosongkan Tampilan Web
-                </button>
+              <!-- CARD 3: ZONA PEMELIHARAAN SISTEM -->
+              <div class="db-danger-zone" style="margin-top:14px;">
+                <div class="db-danger-header">ZONA PEMELIHARAAN CACHE BROWSER</div>
+                <p class="db-danger-desc">Hanya membersihkan memori lokal browser ini. Data utama di Google Sheets &amp; Supabase tetap aman.</p>
+                <button type="button" class="btn-db-reset-cache" onclick="safeResetOperationalData()" style="width:100%;justify-content:center;">Kosongkan Cache Tampilan Web</button>
               </div>
 
-              <!-- STATUS BANNER FIREBASE (DISIMPAN DALAM HIDDEN AGAR JS TIDAK ERROR) -->
-              <div id="fbStatusBanner" style="display: none;">
-                <div id="fbStatusTitle"></div>
-                <div id="fbStatusSub"></div>
-              </div>
-
+              <div id="fbStatusBanner" style="display:none;"><div id="fbStatusTitle"></div><div id="fbStatusSub"></div></div>
             </div>
 
           </div>
 
           <!-- ================= 3. INFORMASI SISTEM & HAK CIPTA PENGEMBANG ================= -->
-          <div class="panel-card db-dev-attribution-card" style="margin-top: 20px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); overflow: hidden;">
-            <div class="panel-header-ent" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <div class="panel-card db-dev-attribution-card" style="margin-top: 16px; border: 1.5px solid #cbd5e1; border-radius: 12px; background: #ffffff; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); overflow: hidden;">
+            <div class="panel-header-ent" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 10px;">
-                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35); display: flex; align-items: center; justify-content: center; color: #38bdf8;">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    <path d="M9 12l2 2 4-4"/>
-                  </svg>
+                <div style="width: 30px; height: 30px; border-radius: 8px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35); display: flex; align-items: center; justify-content: center; color: #38bdf8;">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
                 </div>
                 <div>
-                  <div style="font-size: 13.5px; font-weight: 700; letter-spacing: 0.02em; color: #f8fafc;">
-                    INFORMASI SISTEM &amp; HAK CIPTA PENGEMBANG
-                  </div>
-                  <div style="font-size: 11px; color: #94a3b8; margin-top: 1px;">
-                    CHARGING &amp; SWAP STATION MANAGEMENT SYSTEM (SCM) • PT PUTRA PERKASA ABADI
-                  </div>
+                  <div style="font-size: 13px; font-weight: 700; color: #f8fafc;">INFORMASI SISTEM &amp; HAK CIPTA PENGEMBANG</div>
+                  <div style="font-size: 10.5px; color: #94a3b8;">CHARGING &amp; SWAP STATION MANAGEMENT SYSTEM (SCM) • PT PUTRA PERKASA ABADI</div>
                 </div>
               </div>
-              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <span class="db-badge-pill" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 700; padding: 3px 10px; border-radius: 20px; font-size: 11px; display: flex; align-items: center; gap: 5px;">
-                  <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981;"></span> VERIFIED OPERATIONAL BUILD
-                </span>
-                <button type="button" onclick="window.openDevAttributionModal();" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" title="Tampilkan Pop-up Sertifikat Hak Cipta">
-                  <span>✨ Buka Pop-up</span>
-                </button>
-              </div>
+              <button type="button" onclick="window.openDevAttributionModal();" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">✨ Info Sistem</button>
             </div>
 
-            <div class="panel-body" style="padding: 18px 20px;">
-              <!-- Grid Metadata Spesifikasi & Pengembang -->
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 18px;">
-                
-                <!-- Lead Developer -->
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 40px; height: 40px; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px;">
-                    👨‍💻
-                  </div>
-                  <div style="min-width: 0;">
-                    <div style="font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Lead Developer / Pencipta</div>
-                    <div style="font-size: 13.5px; font-weight: 700; color: #0f172a; margin-top: 2px;">
-                      SRIYANTO / 81230177
-                    </div>
-                  </div>
+            <div class="panel-body" style="padding: 14px 18px;">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px;">
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
+                  <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Lead Developer</div>
+                  <div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 2px;">SRIYANTO / 81230177</div>
                 </div>
-
-                <!-- Departemen / Unit -->
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 40px; height: 40px; border-radius: 50%; background: #f1f5f9; color: #475569; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px;">
-                    🏢
-                  </div>
-                  <div style="min-width: 0;">
-                    <div style="font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Departemen / Unit</div>
-                    <div style="font-size: 13px; font-weight: 700; color: #334155; margin-top: 2px;">
-                      -
-                    </div>
-                  </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
+                  <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Arsitektur Database</div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v82.0 • Google Sheets (Utama) + Supabase Cloud</div>
                 </div>
-
-                <!-- Versi Arsitektur -->
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 40px; height: 40px; border-radius: 50%; background: #ede9fe; color: #7c3aed; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px;">
-                    ⚡
-                  </div>
-                  <div style="min-width: 0;">
-                    <div style="font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Versi Arsitektur</div>
-                    <div style="font-size: 12.5px; font-weight: 700; color: #4c1d95; margin-top: 2px;">
-                      v1.0 Enterprise (Dual Sync: Sheets + Cloud Firestore)
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Status Hak Cipta -->
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 40px; height: 40px; border-radius: 50%; background: #fef2f2; color: #dc2626; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px;">
-                    ©️
-                  </div>
-                  <div style="min-width: 0;">
-                    <div style="font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Status Hak Cipta</div>
-                    <div style="font-size: 13px; font-weight: 700; color: #334155; margin-top: 2px;">
-                      -
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Lisensi Penggunaan (Full width in grid) -->
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; grid-column: 1 / -1;">
-                  <div style="width: 40px; height: 40px; border-radius: 50%; background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px;">
-                    📜
-                  </div>
-                  <div style="min-width: 0;">
-                    <div style="font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em;">Lisensi Penggunaan</div>
-                    <div style="font-size: 13px; font-weight: 700; color: #065f46; margin-top: 2px;">
-                      Proprietary Internal Operational System
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-              <!-- Quote / Keterangan Khusus -->
-              <div style="padding: 12px 16px; background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border-left: 4px solid #0284c7; border-radius: 0 8px 8px 0; font-size: 12.5px; color: #1e293b; line-height: 1.6; font-style: italic; display: flex; align-items: flex-start; gap: 10px;">
-                <span style="font-size: 18px; line-height: 1; color: #0284c7; font-style: normal;">“</span>
-                <div>
-                  Didesain dan dikembangkan secara khusus untuk standarisasi &amp; pemantauan kinerja stasiun swap baterai kendaraan listrik PT Putra Perkasa Abadi.
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
+                  <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Lisensi</div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: #334155; margin-top: 2px;">Proprietary Internal Operational System • PPA</div>
                 </div>
               </div>
-
             </div>
           </div>
         </div>
@@ -15345,82 +15295,43 @@ html, body {
   </div>
 
   <!-- =======================================================================
-       MODAL DB 5: PENGATURAN KONEKSI FIREBASE (CLOUD FIRESTORE)
+       MODAL DB 5: PENGATURAN KONEKSI SUPABASE (STANDBY / PERSIAPAN)
        ======================================================================= -->
   <div class="modal-overlay" id="modalFirebaseConfig">
-    <div class="modal-dialog modal-dialog-wide">
-      <div class="modal-header-ent" style="background: linear-gradient(135deg, #ea580c, #c2410c);">
-        <h4 class="modal-title-ent" style="color: #ffffff;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg> Konfigurasi Database Utama: Firebase Cloud Firestore</h4>
+    <div class="modal-dialog" style="max-width: 540px;">
+      <div class="modal-header-ent" style="background: linear-gradient(135deg, #059669, #047857);">
+        <h4 class="modal-title-ent" style="color: #ffffff;">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg> Pengaturan Koneksi Supabase
+        </h4>
         <button class="btn-close-ent" style="color: #ffffff;" onclick="closeModal('modalFirebaseConfig')">&times;</button>
       </div>
       <form id="formFirebaseConfig">
         <div class="modal-body-ent">
-          <div style="background: #fff7ed; border: 1px solid #fdba74; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 11.5px; color: #9a3412; line-height: 1.5;">
-            <strong>Panduan Mendapatkan Konfigurasi Firebase (100% Gratis di console.firebase.google.com):</strong><br>
-            1. Buka <strong>Firebase Console</strong> &gt; Buat Proyek baru (atau gunakan yang sudah ada).<br>
-            2. Tambahkan Web App (ikon <code>&lt;/&gt;</code>) &gt; Salin kode <code>firebaseConfig</code>.<br>
-            3. Tempel di kotak instan di bawah ini atau isi kolom satu per satu, lalu klik <strong>Simpan &amp; Hubungkan</strong>.
+          <div style="background: #ecfdf5; border: 1px solid #a7f3d0; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 11.5px; color: #065f46; line-height: 1.5;">
+            Ambil dari <strong>Supabase Dashboard &rarr; Project Settings &rarr; Data API / API Keys</strong>.
+            Di browser hanya pakai <strong>Publishable Key</strong> (<code>sb_publishable_...</code>) agar aman.
           </div>
 
-          <!-- Pilihan Input Cepat: Tempel JSON / Kode Config -->
           <div class="form-group-ent">
-            <label class="form-label-ent" style="font-weight: 700; color: #c2410c;">
-              Tempel Kode Konfigurasi Firebase (Auto-Fill Otomatis):
-            </label>
-            <textarea id="fbConfigPasteArea" class="form-control-ent" rows="3" style="font-family: var(--font-mono); font-size: 11px;" placeholder="Tempel objek firebaseConfig di sini, contoh: const firebaseConfig = { apiKey: '...', projectId: '...' };"></textarea>
-            <button type="button" class="btn-show" id="btnParseFbConfig" style="margin-top: 6px; font-size: 11px; padding: 4px 10px; background: #ea580c; border-color: #c2410c; color: white;">
-              Ekstrak &amp; Isi Kolom Otomatis
-            </button>
+            <label class="form-label-ent" for="sbProjectUrl">Project URL <span class="required-star">*</span></label>
+            <input type="text" id="sbProjectUrl" class="form-control-ent" placeholder="https://oumcqmycofyxpcphrimi.supabase.co" value="https://oumcqmycofyxpcphrimi.supabase.co" required autocomplete="off">
           </div>
 
-          <div style="border-top: 1px dashed #cbd5e1; margin: 14px 0;"></div>
-
-          <div class="form-row-ent">
-            <div class="form-group-ent">
-              <label class="form-label-ent" for="fbApiKey">API Key <span class="required-star">*</span></label>
-              <input type="text" id="fbApiKey" class="form-control-ent" placeholder="AIzaSy..." required autocomplete="off">
-            </div>
-            <div class="form-group-ent">
-              <label class="form-label-ent" for="fbProjectId">Project ID (Cloud Firestore) <span class="required-star">*</span></label>
-              <input type="text" id="fbProjectId" class="form-control-ent" placeholder="contoh: ppa-voltswap-charging" required autocomplete="off">
-            </div>
+          <div class="form-group-ent" style="margin-top: 10px;">
+            <label class="form-label-ent" for="sbPublishableKey">Publishable Key (Frontend) <span class="required-star">*</span></label>
+            <input type="text" id="sbPublishableKey" class="form-control-ent" placeholder="sb_publishable_..." required autocomplete="off">
           </div>
 
-          <div class="form-row-ent">
-            <div class="form-group-ent">
-              <label class="form-label-ent" for="fbAuthDomain">Auth Domain</label>
-              <input type="text" id="fbAuthDomain" class="form-control-ent" placeholder="project-id.firebaseapp.com" autocomplete="off">
-            </div>
-            <div class="form-group-ent">
-              <label class="form-label-ent" for="fbStorageBucket">Storage Bucket</label>
-              <input type="text" id="fbStorageBucket" class="form-control-ent" placeholder="project-id.appspot.com" autocomplete="off">
-            </div>
-          </div>
-
-          <div class="form-row-ent">
-            <div class="form-group-ent">
-              <label class="form-label-ent" for="fbMessagingSenderId">Messaging Sender ID</label>
-              <input type="text" id="fbMessagingSenderId" class="form-control-ent" placeholder="123456789..." autocomplete="off">
-            </div>
-            <div class="form-group-ent">
-              <label class="form-label-ent" for="fbAppId">App ID</label>
-              <input type="text" id="fbAppId" class="form-control-ent" placeholder="1:123456789:web:abcdef..." autocomplete="off">
-            </div>
-          <!-- Status Banner Uji Koneksi Modal -->
-          <div id="modalFbTestStatus" style="display: none; margin-top: 14px; padding: 10px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 1.4;"></div>
+          <div id="modalFbTestStatus" style="display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 1.4;"></div>
         </div>
         <div class="modal-footer-ent" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-          <div>
-            <button type="button" class="btn-fb-test" id="btnModalTestFb" onclick="handleModalTestFirebaseConnection()" title="Uji kredensial sebelum menyimpan">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <span id="btnModalTestFbText">Uji Koneksi</span>
-            </button>
-          </div>
+          <button type="button" class="btn-fb-test" id="btnModalTestFb" onclick="handleModalTestFirebaseConnection()">
+            <span id="btnModalTestFbText">Uji Koneksi</span>
+          </button>
           <div style="display: flex; gap: 8px;">
             <button type="button" class="btn-show" style="background: #94a3b8; border-color: #64748b;" onclick="closeModal('modalFirebaseConfig')">Batal</button>
-            <button type="button" class="btn-show" id="btnResetFbConfig" style="background: #ef4444; border-color: #dc2626; color: white;" title="Putuskan koneksi cloud dan kembali ke mode lokal">Putuskan</button>
-            <button type="submit" class="btn-export-green" id="btnSaveFbConfig" style="background: #ea580c; border-color: #c2410c;">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg> Simpan &amp; Hubungkan
-            </button>
+            <button type="button" class="btn-show" id="btnResetFbConfig" style="background: #ef4444; border-color: #dc2626; color: white;">Reset</button>
+            <button type="submit" class="btn-export-green" id="btnSaveFbConfig" style="background: #059669; border-color: #047857;">Simpan</button>
           </div>
         </div>
       </form>
@@ -15599,50 +15510,18 @@ window.INITIAL_DATA = {
   }
 
   /**
-   * Cek apakah Firebase sudah terkonfigurasi dengan valid
+   * Cek apakah legacy Firebase aktif (dinonaktifkan selama mode Google Sheets + Supabase Standby)
    */
   function isConfigured() {
-    const cfg = getSavedConfig();
-    return !!(cfg && cfg.apiKey && cfg.projectId);
+    return false;
   }
 
   /**
-   * Inisialisasi Firebase App & Firestore
+   * Inisialisasi Engine Storage (Google Sheets tetap utama; polling Firebase dihentikan)
    */
   function init() {
-    const cfg = getSavedConfig();
-    if (!cfg || !cfg.apiKey || !cfg.projectId) {
-      updateStatusBadge(false, 'Mode Google Spreadsheet (Master DB)');
-      return false;
-    }
-
-    // Mulai background REST poller hanya jika Firebase sudah dikonfigurasi aktif oleh pengguna
-    startBackgroundPoller();
-
-    if (typeof firebase === 'undefined') {
-      console.log('ℹ️ Firebase SDK tidak tersedia/sedang dimuat. Menggunakan Direct REST Cloud Engine.');
-      return true;
-    }
-
-    try {
-      if (!firebase.apps || firebase.apps.length === 0) {
-        app = firebase.initializeApp(cfg);
-      } else {
-        app = firebase.apps[0];
-      }
-
-      db = firebase.firestore();
-      isConnected = true;
-      safeSetItem(STATUS_KEY, 'true');
-      updateStatusBadge(true, 'Cloud Firestore (Realtime Cloud-Only)');
-
-      // Mulai realtime listeners SDK jika tersedia
-      startRealtimeListeners();
-      return true;
-    } catch (err) {
-      console.warn('Notice inisialisasi Firebase SDK (akan tetap pakai REST):', err);
-      return false;
-    }
+    updateStatusBadge(false, 'Google Sheets Utama • Supabase Standby');
+    return false;
   }
 
   /**
@@ -15651,27 +15530,14 @@ window.INITIAL_DATA = {
   function updateStatusBadge(active, text) {
     const badge = document.getElementById('badgeFirebaseStatus');
     if (badge) {
-      if (active) {
-        badge.className = 'db-sync-card-badge status-ready';
-        badge.innerHTML = `<span class="dot pulse-green"></span> ${text || '100% Cloud Firestore (Realtime)'}`;
-      } else {
-        badge.className = 'db-sync-card-badge';
-        badge.style.background = '#fef3c7';
-        badge.style.color = '#92400e';
-        badge.innerHTML = `<span style="font-size:10px;"></span> ${text || 'Menghubungkan ke Cloud...'}`;
-      }
+      badge.className = 'db-sync-card-badge status-ready';
+      badge.innerHTML = `<span class="dot pulse-green"></span> ${text || 'Google Sheets Utama'}`;
     }
     const topBadge = document.getElementById('topFirestoreStatusPill');
     if (topBadge) {
-      if (active) {
-        topBadge.style.display = 'inline-flex';
-        topBadge.className = 'firestore-top-badge connected';
-        topBadge.innerHTML = '<span class="dot pulse-green"></span> Firestore Cloud';
-      } else {
-        topBadge.style.display = 'inline-flex';
-        topBadge.className = 'firestore-top-badge connecting';
-        topBadge.innerHTML = `<span class="dot pulse-yellow"></span> ⏳ Menghubungkan...`;
-      }
+      topBadge.style.display = 'inline-flex';
+      topBadge.className = 'firestore-top-badge connected';
+      topBadge.innerHTML = '<span class="dot pulse-green"></span> Sheets Utama • Supabase Standby';
     }
   }
 
@@ -15872,24 +15738,11 @@ window.INITIAL_DATA = {
 
   let pollerInterval = null;
   function startBackgroundPoller() {
-    if (pollerInterval) clearInterval(pollerInterval);
-    // Jalankan sinkronisasi awal seketika
-    syncAllFromCloud();
-    // Polling berkala tiap 30 detik
-    const intervalMs = 30000;
-    pollerInterval = setInterval(() => {
-      syncAllFromCloud();
-    }, intervalMs);
-  }
-
-  // Sinkronkan otomatis saat pengguna membuka atau berpindah kembali ke tab WebApp
-  if (typeof window !== 'undefined') {
-    window.addEventListener('focus', () => syncAllFromCloud());
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) syncAllFromCloud();
-      });
+    if (pollerInterval) {
+      clearInterval(pollerInterval);
+      pollerInterval = null;
     }
+    // Background polling Firebase dinonaktifkan selama masa transisi ke Supabase Standby
   }
 
   /**
@@ -16690,13 +16543,14 @@ let deleteRecordTargetId = null;
 const IS_GAS_ENV = (typeof google !== 'undefined' && typeof google.script !== 'undefined');
 
 // =============================================================================
-// 1c. DUAL-DATABASE STORAGE TARGET CONTROLLER (SHEETS & FIREBASE)
-// Mengatur database aktif tujuan simpan untuk input data & sinkronisasi
+// 1c. STORAGE TARGET CONTROLLER (GOOGLE SHEETS UTAMA + SUPABASE STANDBY)
+// Mengatur database aktif tujuan simpan & persiapan mirror Supabase
 // =============================================================================
 
 window.DB_STORAGE_CONFIG = {
   saveToSheets: true,
-  saveToFirebase: true,
+  saveToFirebase: false,
+  saveToSupabase: false,
   lastSyncTime: null
 };
 
@@ -16706,8 +16560,9 @@ window.getDbStorageConfig = function() {
     if (raw) {
       const cfg = JSON.parse(raw);
       window.DB_STORAGE_CONFIG = {
-        saveToSheets: cfg.saveToSheets !== false,
-        saveToFirebase: cfg.saveToFirebase !== false,
+        saveToSheets: true, // Dikunci ke Google Sheets sebagai master operasional aktif
+        saveToFirebase: false,
+        saveToSupabase: cfg.saveToSupabase === true,
         lastSyncTime: cfg.lastSyncTime || null
       };
     }
@@ -16717,13 +16572,11 @@ window.getDbStorageConfig = function() {
   return window.DB_STORAGE_CONFIG;
 };
 
-window.saveDbStorageConfig = function(saveToSheets, saveToFirebase) {
-  if (!saveToSheets && !saveToFirebase) {
-    saveToSheets = true; // Fallback minimal 1 database aktif
-  }
+window.saveDbStorageConfig = function(saveToSheets, saveToSupabase) {
   window.DB_STORAGE_CONFIG = {
-    saveToSheets: !!saveToSheets,
-    saveToFirebase: !!saveToFirebase,
+    saveToSheets: true,
+    saveToFirebase: false,
+    saveToSupabase: !!saveToSupabase,
     lastSyncTime: new Date().toISOString()
   };
   try {
@@ -16747,48 +16600,52 @@ window.updateDbStorageUI = function() {
   const chkFb = document.getElementById('chkTargetFirebase');
   const cardSheets = document.getElementById('cardTargetSheets');
   const cardFb = document.getElementById('cardTargetFirebase');
+  const sbTag = document.getElementById('lblSupabaseModeTag');
 
   if (chkSheets) {
-    chkSheets.checked = cfg.saveToSheets;
+    chkSheets.checked = true;
+    chkSheets.disabled = true;
     if (cardSheets) {
-      cardSheets.style.borderColor = cfg.saveToSheets ? '#00a65a' : '#cbd5e1';
-      cardSheets.style.background = cfg.saveToSheets ? '#ffffff' : '#f8fafc';
+      cardSheets.style.borderColor = '#16a34a';
+      cardSheets.style.background = '#f0fdf4';
     }
   }
   if (chkFb) {
-    chkFb.checked = cfg.saveToFirebase;
+    chkFb.checked = !!cfg.saveToSupabase;
     if (cardFb) {
-      cardFb.style.borderColor = cfg.saveToFirebase ? '#ea580c' : '#cbd5e1';
-      cardFb.style.background = cfg.saveToFirebase ? '#ffffff' : '#f8fafc';
+      cardFb.style.borderColor = cfg.saveToSupabase ? '#059669' : '#cbd5e1';
+      cardFb.style.background = cfg.saveToSupabase ? '#ecfdf5' : '#ffffff';
+    }
+    if (sbTag) {
+      sbTag.textContent = cfg.saveToSupabase ? 'SIAP SYNC' : 'STANDBY';
+      sbTag.style.background = cfg.saveToSupabase ? '#d1fae5' : '#f1f5f9';
+      sbTag.style.color = cfg.saveToSupabase ? '#065f46' : '#475569';
     }
   }
 
   // 2. Badge di Header Panel Database Manager
   const badgeSync = document.getElementById('lblSyncModeBadge');
   if (badgeSync) {
-    if (cfg.saveToSheets && cfg.saveToFirebase) {
+    if (cfg.saveToSupabase) {
       badgeSync.className = 'db-badge-pill pill-emerald';
-      badgeSync.textContent = 'Dual Sync (Sheets + Firebase)';
-    } else if (cfg.saveToSheets) {
-      badgeSync.className = 'db-badge-pill pill-cyan';
-      badgeSync.textContent = 'Google Sheets Saja';
+      badgeSync.textContent = 'Sheets Utama + Supabase Standby';
     } else {
-      badgeSync.className = 'db-badge-pill pill-amber';
-      badgeSync.textContent = 'Firebase Firestore Saja';
+      badgeSync.className = 'db-badge-pill pill-emerald';
+      badgeSync.textContent = 'Google Sheets Utama';
     }
   }
 
-  // 3. Status chips di Tabel Transaksi (#chipTargetStatusTx)
+  // 3. Status chips di Tabel Transaksi (#chipTargetStatusTx) - Plan B: Hanya tampilkan Google Sheets
   const chipSheets = document.getElementById('chipTxSheets');
   const chipFb = document.getElementById('chipTxFirebase');
-  if (chipSheets) chipSheets.style.display = cfg.saveToSheets ? 'inline-block' : 'none';
-  if (chipFb) chipFb.style.display = cfg.saveToFirebase ? 'inline-block' : 'none';
+  if (chipSheets) chipSheets.style.display = 'inline-block';
+  if (chipFb) chipFb.style.display = 'none';
 
   // 4. Status pills di Form Input Data (#bannerTargetStorageInput)
   const pillSheets = document.getElementById('pillInputSheets');
   const pillFb = document.getElementById('pillInputFirebase');
-  if (pillSheets) pillSheets.style.display = cfg.saveToSheets ? 'inline-block' : 'none';
-  if (pillFb) pillFb.style.display = cfg.saveToFirebase ? 'inline-block' : 'none';
+  if (pillSheets) pillSheets.style.display = 'inline-block';
+  if (pillFb) pillFb.style.display = 'none';
 };
 
 
@@ -30916,20 +30773,21 @@ function bindDbBackupEvents() {
     bUnitsExcel.addEventListener('click', exportUnitsExcel);
   }
 
-  // Target Storage Checkboxes (Google Sheets vs Firebase)
+  // Target Storage Checkboxes (Google Sheets Terkunci Utama + Supabase Standby)
   const chkTargetSheets = document.getElementById('chkTargetGoogleSheets');
   const chkTargetFb = document.getElementById('chkTargetFirebase');
   const onTargetChange = () => {
-    let s = chkTargetSheets ? chkTargetSheets.checked : true;
-    let f = chkTargetFb ? chkTargetFb.checked : true;
-    if (!s && !f) {
-      showToast('Minimal satu database target harus aktif!', 'warning');
-      if (chkTargetSheets) chkTargetSheets.checked = true;
-      s = true;
+    if (chkTargetSheets) {
+      chkTargetSheets.checked = true;
+      chkTargetSheets.disabled = true;
     }
-    window.saveDbStorageConfig(s, f);
-    const modeName = (s && f) ? 'Dual-Sync (Sheets + Firebase)' : (s ? 'Google Sheets Saja' : 'Firebase Firestore Saja');
-    showToast(`Target penyimpanan aktif: ${modeName}`, 'info');
+    const sbReady = chkTargetFb ? chkTargetFb.checked : false;
+    window.saveDbStorageConfig(true, sbReady);
+    if (sbReady) {
+      showToast('Supabase ditandai Siap Sync (Standby). Penyimpanan operasional tetap 100% di Google Sheets.', 'info');
+    } else {
+      showToast('Target penyimpanan aktif: Google Sheets Utama (Supabase Standby).', 'info');
+    }
   };
 
   if (chkTargetSheets && !chkTargetSheets.dataset.bound) {
@@ -31214,16 +31072,15 @@ async function backupAllDataToGoogleSheets() {
   const progressBar = document.getElementById('dbBackupProgressBar');
   const progressText = document.getElementById('dbBackupProgressText');
 
-  // Validasi & Simpan Target Database Aktif
+  // Validasi & Simpan Target Database Aktif (Google Sheets tetap utama selama masa transisi)
   const chkSheets = document.getElementById('chkTargetGoogleSheets');
   const chkFb = document.getElementById('chkTargetFirebase');
-  const targetSheets = chkSheets ? chkSheets.checked : true;
-  const targetFb = chkFb ? chkFb.checked : true;
-
-  if (!targetSheets && !targetFb) {
-    showToast('Silakan pilih minimal 1 target database (Google Sheets atau Firebase)!', 'warning');
-    return;
+  if (chkSheets) {
+    chkSheets.checked = true;
+    chkSheets.disabled = true;
   }
+  const targetSheets = true;
+  const targetFb = chkFb ? chkFb.checked : false;
 
   // Terapkan dan simpan target storage seketika
   window.saveDbStorageConfig(targetSheets, targetFb);
@@ -31242,33 +31099,7 @@ async function backupAllDataToGoogleSheets() {
   if (progressBox) progressBox.style.display = 'block';
   setSyncStep(1);
   if (progressBar) progressBar.style.width = '20%';
-  if (progressText) progressText.textContent = 'Memeriksa & mengambil snapshot lengkap dari database...';
-
-  // Step 1: Tarik data terbaru dari Firebase Firestore jika terhubung / aktif
-  if (window.VoltFirebase && typeof window.VoltFirebase.fetchAllFromFirestore === 'function') {
-    try {
-      const fsData = await window.VoltFirebase.fetchAllFromFirestore();
-      if (fsData) {
-        if (Array.isArray(fsData.swaps)) {
-          window.handleFirestoreSwapsUpdate(fsData.swaps);
-        }
-        if (Array.isArray(fsData.problems)) {
-          window.handleFirestoreProblemsUpdate(fsData.problems);
-        }
-        if (Array.isArray(fsData.schedules)) {
-          window.handleFirestoreSchedulesUpdate(fsData.schedules);
-        }
-        if (Array.isArray(fsData.units) && fsData.units.length > 0) {
-          window.handleFirestoreUnitsUpdate(fsData.units);
-        }
-        if (Array.isArray(fsData.users) && fsData.users.length > 0) {
-          window.handleFirestoreUsersUpdate(fsData.users);
-        }
-      }
-    } catch (fsErr) {
-      console.warn('Catatan snapshot Firestore (melanjutkan dengan dataset aktif):', fsErr);
-    }
-  }
+  if (progressText) progressText.textContent = 'Memeriksa & menyiapkan snapshot data operasional Google Sheets...';
 
   // Step 2: Hitung preview data yang terpilih
   setSyncStep(2);
@@ -31373,25 +31204,14 @@ async function backupAllDataToGoogleSheets() {
 
   setSyncStep(3);
 
-  const targetNames = [];
-  if (targetSheets) targetNames.push('Google Sheets');
-  if (targetFb) targetNames.push('Firebase Firestore');
-  const targetStr = targetNames.join(' & ');
+  const targetNames = ['Google Sheets Master'];
+  if (targetFb) targetNames.push('Supabase Standby');
+  const targetStr = targetNames.join(' + ');
 
-  // 1. Jalankan sinkronisasi ke Firebase Cloud Firestore jika dipilih
+  // Pengalihan tulis langsung Supabase masih dalam tahap persiapan aman; Google Sheets tetap menulis utama.
   if (targetFb) {
-    if (progressBar) progressBar.style.width = '60%';
-    if (progressText) progressText.textContent = 'Menyinkronkan data master ke Firebase Cloud Firestore...';
-    if (window.VoltFirebase && window.VoltFirebase.isConfigured()) {
-      try {
-        await window.VoltFirebase.migrateAllLocalData();
-        console.log('[Firestore] [Sync Engine] Sukses sinkron ke Firebase Cloud Firestore!');
-      } catch (fbErr) {
-        console.warn('Firebase sync warning:', fbErr);
-      }
-    } else {
-      console.warn('Firebase belum dikonfigurasi.');
-    }
+    if (progressBar) progressBar.style.width = '55%';
+    if (progressText) progressText.textContent = 'Supabase dalam mode Standby Backup — melanjutkan sinkronisasi Google Sheets Master...';
   }
 
   // 2. Jalankan sinkronisasi ke Google Spreadsheet jika dipilih
@@ -31787,132 +31607,118 @@ function openDbConfirmModal(heading, message, onConfirm) {
 }
 
 // =============================================================================
-// 16. FIREBASE CLOUD FIRESTORE INTEGRATION & REALTIME SYNC HANDLERS
+// 16. SUPABASE CLOUD STANDBY CONFIGURATION & CONNECTION TEST HANDLERS
 // =============================================================================
+
+const DEFAULT_SUPABASE_URL = 'https://oumcqmycofyxpcphrimi.supabase.co';
+const SUPABASE_CONFIG_STORAGE_KEY = 'voltswap_supabase_config';
+
+function normalizeSupabaseBaseUrl(rawUrl) {
+  let clean = String(rawUrl || '').trim();
+  if (!clean) return DEFAULT_SUPABASE_URL;
+  clean = clean.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '').replace(/\/+$/, '');
+  return clean || DEFAULT_SUPABASE_URL;
+}
+
+function getSavedSupabaseConfig() {
+  try {
+    const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(SUPABASE_CONFIG_STORAGE_KEY) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        url: normalizeSupabaseBaseUrl(parsed && parsed.url ? parsed.url : DEFAULT_SUPABASE_URL),
+        publishableKey: String((parsed && parsed.publishableKey) || '').trim()
+      };
+    }
+  } catch (e) {
+    console.warn('Gagal membaca konfigurasi Supabase:', e);
+  }
+  return { url: DEFAULT_SUPABASE_URL, publishableKey: '' };
+}
+
+function saveSupabaseConfig(cfg) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (!cfg) {
+      localStorage.removeItem(SUPABASE_CONFIG_STORAGE_KEY);
+      return;
+    }
+    const payload = {
+      url: normalizeSupabaseBaseUrl(cfg.url),
+      publishableKey: String(cfg.publishableKey || '').trim()
+    };
+    localStorage.setItem(SUPABASE_CONFIG_STORAGE_KEY, JSON.stringify(payload));
+  } catch (e) {
+    console.warn('Gagal menyimpan konfigurasi Supabase:', e);
+  }
+}
+
+window.VoltSupabase = {
+  getConfig: getSavedSupabaseConfig,
+  saveConfig: saveSupabaseConfig,
+  normalizeUrl: normalizeSupabaseBaseUrl
+};
 
 window.openFirebaseConfigModal = function openFirebaseConfigModal() {
   const modal = document.getElementById('modalFirebaseConfig');
   if (!modal) return;
 
-  if (typeof VoltFirebase !== 'undefined') {
-    const cfg = VoltFirebase.getSavedConfig();
-    if (cfg) {
-      const elKey = document.getElementById('fbApiKey');
-      const elProj = document.getElementById('fbProjectId');
-      const elAuth = document.getElementById('fbAuthDomain');
-      const elBucket = document.getElementById('fbStorageBucket');
-      const elSender = document.getElementById('fbMessagingSenderId');
-      const elApp = document.getElementById('fbAppId');
+  const cfg = getSavedSupabaseConfig();
+  const elUrl = document.getElementById('sbProjectUrl');
+  const elKey = document.getElementById('sbPublishableKey');
+  const statusBox = document.getElementById('modalFbTestStatus');
 
-      if (elKey) elKey.value = cfg.apiKey || '';
-      if (elProj) elProj.value = cfg.projectId || '';
-      if (elAuth) elAuth.value = cfg.authDomain || '';
-      if (elBucket) elBucket.value = cfg.storageBucket || '';
-      if (elSender) elSender.value = cfg.messagingSenderId || '';
-      if (elApp) elApp.value = cfg.appId || '';
-    }
+  if (elUrl) elUrl.value = cfg.url || DEFAULT_SUPABASE_URL;
+  if (elKey) elKey.value = cfg.publishableKey || '';
+  if (statusBox) {
+    statusBox.style.display = 'none';
+    statusBox.innerHTML = '';
   }
+
   openModal('modalFirebaseConfig');
-}
+};
 
 function initFirebaseUIHandlers() {
   const form = document.getElementById('formFirebaseConfig');
-  const btnParse = document.getElementById('btnParseFbConfig');
   const btnReset = document.getElementById('btnResetFbConfig');
 
-  // Parse Raw Config pasted by user
-  if (btnParse && !btnParse.dataset.bound) {
-    btnParse.dataset.bound = 'true';
-    btnParse.addEventListener('click', () => {
-      const raw = (document.getElementById('fbConfigPasteArea')?.value || '').trim();
-      if (!raw) {
-        showToast('Tempel kode/JSON konfigurasi terlebih dahulu di kotak teks!', 'warning');
-        return;
-      }
-      try {
-        let parsed = null;
-        if (raw.startsWith('{') && raw.endsWith('}')) {
-          parsed = JSON.parse(raw);
-        } else {
-          // Extract using regex
-          const extract = (key) => {
-            const m = raw.match(new RegExp(`${key}['"\\s]*:['"\\s]*([^'",\\s]+)['",]`, 'i'));
-            return m ? m[1] : '';
-          };
-          parsed = {
-            apiKey: extract('apiKey'),
-            projectId: extract('projectId'),
-            authDomain: extract('authDomain'),
-            storageBucket: extract('storageBucket'),
-            messagingSenderId: extract('messagingSenderId'),
-            appId: extract('appId')
-          };
-        }
-
-        if (parsed && (parsed.apiKey || parsed.projectId)) {
-          if (parsed.apiKey) document.getElementById('fbApiKey').value = parsed.apiKey;
-          if (parsed.projectId) document.getElementById('fbProjectId').value = parsed.projectId;
-          if (parsed.authDomain) document.getElementById('fbAuthDomain').value = parsed.authDomain;
-          if (parsed.storageBucket) document.getElementById('fbStorageBucket').value = parsed.storageBucket;
-          if (parsed.messagingSenderId) document.getElementById('fbMessagingSenderId').value = parsed.messagingSenderId;
-          if (parsed.appId) document.getElementById('fbAppId').value = parsed.appId;
-          showToast('Konfigurasi berhasil diekstrak ke formulir!', 'success');
-        } else {
-          showToast('Tidak dapat menemukan apiKey atau projectId dalam teks tersebut.', 'warning');
-        }
-      } catch (err) {
-        showToast('Format teks konfigurasi tidak valid: ' + err.message, 'danger');
-      }
-    });
-  }
-
-  // Submit Save Config
   if (form && !form.dataset.bound) {
     form.dataset.bound = 'true';
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const apiKey = document.getElementById('fbApiKey')?.value.trim();
-      const projectId = document.getElementById('fbProjectId')?.value.trim();
-      const authDomain = document.getElementById('fbAuthDomain')?.value.trim() || `${projectId}.firebaseapp.com`;
-      const storageBucket = document.getElementById('fbStorageBucket')?.value.trim() || `${projectId}.appspot.com`;
-      const messagingSenderId = document.getElementById('fbMessagingSenderId')?.value.trim();
-      const appId = document.getElementById('fbAppId')?.value.trim();
+      const rawUrl = document.getElementById('sbProjectUrl')?.value.trim();
+      const publishableKey = document.getElementById('sbPublishableKey')?.value.trim();
 
-      if (!apiKey || !projectId) {
-        showToast('API Key dan Project ID wajib diisi!', 'warning');
+      if (!rawUrl || !publishableKey) {
+        showToast('Project URL dan Publishable Key Supabase wajib diisi!', 'warning');
+        return;
+      }
+      if (/^sb_secret_/i.test(publishableKey) || /service_role/i.test(publishableKey)) {
+        showToast('Keamanan: Jangan masukkan Secret/Service Role Key di frontend! Gunakan sb_publishable_...', 'danger');
         return;
       }
 
-      const cfg = { apiKey, projectId, authDomain, storageBucket, messagingSenderId, appId };
-      if (typeof VoltFirebase !== 'undefined') {
-        VoltFirebase.saveConfig(cfg);
-        const ok = VoltFirebase.init();
-        if (ok) {
-          showToast('Berhasil terhubung ke Firebase Cloud Firestore!', 'success');
-        } else {
-          showToast(' Konfigurasi disimpan, sistem siap menggunakan Cloud Firestore.', 'info');
-        }
-        updateFirebaseBannerStatus();
-      }
+      const url = normalizeSupabaseBaseUrl(rawUrl);
+      saveSupabaseConfig({ url, publishableKey });
+      showToast('Pengaturan koneksi Supabase Standby disimpan! Google Sheets tetap sebagai database utama.', 'success');
+      updateFirebaseBannerStatus();
       closeModal('modalFirebaseConfig');
     });
   }
 
-  // Disconnect / Reset
   if (btnReset && !btnReset.dataset.bound) {
     btnReset.dataset.bound = 'true';
     btnReset.addEventListener('click', () => {
-      if (confirm('Putuskan koneksi Firebase Cloud Firestore dan kembali ke Mode Lokal?')) {
-        if (typeof VoltFirebase !== 'undefined') {
-          VoltFirebase.clearConfig();
-        }
-        const fields = ['fbApiKey', 'fbProjectId', 'fbAuthDomain', 'fbStorageBucket', 'fbMessagingSenderId', 'fbAppId', 'fbConfigPasteArea'];
-        fields.forEach(f => {
-          const el = document.getElementById(f);
-          if (el) el.value = '';
-        });
+      if (confirm('Hapus pengaturan Publishable Key Supabase dari browser ini? Data operasional Google Sheets tetap aman.')) {
+        saveSupabaseConfig(null);
+        const elUrl = document.getElementById('sbProjectUrl');
+        const elKey = document.getElementById('sbPublishableKey');
+        const statusBox = document.getElementById('modalFbTestStatus');
+        if (elUrl) elUrl.value = DEFAULT_SUPABASE_URL;
+        if (elKey) elKey.value = '';
+        if (statusBox) statusBox.style.display = 'none';
         closeModal('modalFirebaseConfig');
-        showToast('Koneksi Firebase dinonaktifkan. Kembali ke mode lokal.', 'info');
+        showToast('Kredensial Supabase pada browser direset ke standby default.', 'info');
         updateFirebaseBannerStatus();
       }
     });
@@ -31922,25 +31728,36 @@ function initFirebaseUIHandlers() {
 }
 
 /**
- * Uji Koneksi langsung ke Firebase Cloud Firestore via REST API
+ * Uji Koneksi langsung ke Supabase PostgREST (/rest/v1/) menggunakan header apikey
  */
 async function testFirebaseConnection(customConfig) {
-  let cfg = customConfig;
-  if (!cfg && typeof VoltFirebase !== 'undefined') {
-    cfg = VoltFirebase.getSavedConfig();
+  const cfg = customConfig || getSavedSupabaseConfig();
+  const baseUrl = normalizeSupabaseBaseUrl(cfg && cfg.url);
+  const publishableKey = String((cfg && cfg.publishableKey) || '').trim();
+
+  if (!baseUrl || !/^https:\/\//i.test(baseUrl)) {
+    return { ok: false, message: 'Project URL Supabase harus diawali https://!' };
   }
-  if (!cfg || !cfg.apiKey || !cfg.projectId) {
-    return { ok: false, message: 'API Key dan Project ID belum diatur!' };
+  if (!publishableKey) {
+    return { ok: false, needsKey: true, message: 'Publishable Key (sb_publishable_...) belum diisi di Pengaturan Supabase.' };
+  }
+  if (/^sb_secret_/i.test(publishableKey) || /service_role/i.test(publishableKey)) {
+    return { ok: false, message: 'Ditolak: Jangan gunakan Secret Key di frontend. Gunakan Publishable Key.' };
   }
 
-  const url = 'https:' + '//firestore.googleapis.com/v1/projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents?key=' + encodeURIComponent(cfg.apiKey) + '&pageSize=1';
+  const pingUrl = `${baseUrl}/rest/v1/`;
   try {
-    const res = await fetch(url);
+    const res = await fetch(pingUrl, {
+      method: 'GET',
+      headers: {
+        'apikey': publishableKey
+      }
+    });
     if (res.ok) {
-      return { ok: true, message: `Berhasil terhubung ke Cloud Firestore (${cfg.projectId})` };
+      return { ok: true, message: `Terhubung ke Supabase REST API (${baseUrl.replace(/^https?:\/\//i, '')})` };
     } else {
       const data = await res.json().catch(() => ({}));
-      const msg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}: ${res.statusText}`;
+      const msg = (data && data.message) ? data.message : `HTTP ${res.status}: ${res.statusText}`;
       return { ok: false, message: msg };
     }
   } catch (err) {
@@ -31949,14 +31766,22 @@ async function testFirebaseConnection(customConfig) {
 }
 
 window.handleTestFirebaseConnection = async function() {
+  const cfg = getSavedSupabaseConfig();
+  if (!cfg.publishableKey) {
+    showToast('Masukkan Publishable Key (sb_publishable_...) di Pengaturan Supabase untuk uji ping live.', 'info');
+    openFirebaseConfigModal();
+    return;
+  }
+
   const btn = document.getElementById('btnTestFbConnection');
   const txt = document.getElementById('btnTestFbText');
+  const syncEl = document.getElementById('fbDetailSyncStatus');
   const pingEl = document.getElementById('fbDetailLastPing');
 
   if (btn) btn.disabled = true;
   if (txt) txt.textContent = 'Menguji...';
 
-  const result = await testFirebaseConnection();
+  const result = await testFirebaseConnection(cfg);
   if (btn) btn.disabled = false;
   if (txt) txt.textContent = 'Uji Koneksi';
 
@@ -31965,34 +31790,35 @@ window.handleTestFirebaseConnection = async function() {
 
   if (result.ok) {
     showToast(`${result.message}`, 'success');
-    if (pingEl) pingEl.innerHTML = `<span style="color: #16a34a; font-weight: 700;">Responsif (${timeStr})</span>`;
+    if (syncEl) syncEl.innerHTML = `<span style="color: #059669; font-weight: 700;">Terhubung • Ping OK (${timeStr})</span>`;
+    if (pingEl) pingEl.innerHTML = `<span style="color: #059669; font-weight: 700;">Responsif (${timeStr})</span>`;
     const pill = document.getElementById('fbHubStatusPill');
     const pillText = document.getElementById('fbHubStatusText');
     if (pill) {
       pill.className = 'fb-hub-status-pill connected';
-      if (pillText) pillText.textContent = 'Terhubung ke Cloud (Aktif)';
+      if (pillText) pillText.textContent = 'Standby • Terhubung';
     }
   } else {
-    showToast(`️ ${result.message}`, 'danger');
+    showToast(`${result.message}`, 'danger');
+    if (syncEl) syncEl.innerHTML = `<span style="color: #dc2626; font-weight: 700;">Ping Gagal (${timeStr})</span>`;
     if (pingEl) pingEl.innerHTML = `<span style="color: #dc2626; font-weight: 700;">Terputus (${timeStr})</span>`;
   }
 };
 
 window.handleModalTestFirebaseConnection = async function() {
-  const apiKey = document.getElementById('fbApiKey')?.value.trim();
-  const projectId = document.getElementById('fbProjectId')?.value.trim();
-  const authDomain = document.getElementById('fbAuthDomain')?.value.trim();
+  const url = document.getElementById('sbProjectUrl')?.value.trim();
+  const publishableKey = document.getElementById('sbPublishableKey')?.value.trim();
   const statusBox = document.getElementById('modalFbTestStatus');
   const btn = document.getElementById('btnModalTestFb');
   const txt = document.getElementById('btnModalTestFbText');
 
-  if (!apiKey || !projectId) {
+  if (!url || !publishableKey) {
     if (statusBox) {
       statusBox.style.display = 'block';
       statusBox.style.background = '#fef2f2';
       statusBox.style.color = '#991b1b';
       statusBox.style.border = '1px solid #fecaca';
-      statusBox.innerHTML = 'Silakan isi API Key dan Project ID terlebih dahulu sebelum menguji koneksi.';
+      statusBox.innerHTML = 'Silakan isi Project URL dan Publishable Key Supabase sebelum menguji koneksi.';
     }
     return;
   }
@@ -32001,13 +31827,13 @@ window.handleModalTestFirebaseConnection = async function() {
   if (txt) txt.textContent = 'Menguji...';
   if (statusBox) {
     statusBox.style.display = 'block';
-    statusBox.style.background = '#eff6ff';
-    statusBox.style.color = '#1d4ed8';
-    statusBox.style.border = '1px solid #bfdbfe';
-    statusBox.innerHTML = '⏳ Menghubungi Google Cloud Firestore REST API...';
+    statusBox.style.background = '#ecfdf5';
+    statusBox.style.color = '#065f46';
+    statusBox.style.border = '1px solid #a7f3d0';
+    statusBox.innerHTML = '⏳ Menghubungi Supabase Data API (/rest/v1/)...';
   }
 
-  const result = await testFirebaseConnection({ apiKey, projectId, authDomain });
+  const result = await testFirebaseConnection({ url, publishableKey });
 
   if (btn) btn.disabled = false;
   if (txt) txt.textContent = 'Uji Koneksi';
@@ -32031,7 +31857,7 @@ window.safeResetOperationalData = function() {
   const confirmed = confirm(
     'PERINGATAN PEMELIHARAAN SISTEM:\n\n' +
     'Tindakan ini hanya mengosongkan memori sementara di browser ini untuk keperluan refresh/troubleshooting.\n' +
-    'Data operasional utama Anda di Firebase Cloud Firestore dan Google Spreadsheet Master TETAP AMAN dan tidak akan terhapus.\n\n' +
+    'Data operasional utama Anda di Google Spreadsheet Master & backup Supabase TETAP AMAN dan tidak akan terhapus.\n\n' +
     'Lanjutkan mengosongkan tampilan?'
   );
   if (confirmed) {
@@ -32042,7 +31868,8 @@ window.safeResetOperationalData = function() {
 };
 
 function updateFirebaseBannerStatus() {
-  const isConn = (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured());
+  const cfg = getSavedSupabaseConfig();
+  const hasKey = Boolean(cfg && cfg.publishableKey);
   const pill = document.getElementById('fbHubStatusPill');
   const pillText = document.getElementById('fbHubStatusText');
   const subText = document.getElementById('fbHubSubText');
@@ -32050,63 +31877,49 @@ function updateFirebaseBannerStatus() {
   const authEl = document.getElementById('fbDetailAuthDomain');
   const syncEl = document.getElementById('fbDetailSyncStatus');
   const pingEl = document.getElementById('fbDetailLastPing');
-  const btnMigrate = document.getElementById('btnStartFirebaseMigration');
+  const topBadge = document.getElementById('topFirestoreStatusPill');
 
   // Legacy banner compatibility
   const legacyBanner = document.getElementById('fbStatusBanner');
   const legacyTitle = document.getElementById('fbStatusTitle');
   const legacySub = document.getElementById('fbStatusSub');
 
-  if (isConn) {
-    const cfg = VoltFirebase.getSavedConfig();
-    const pid = (cfg && cfg.projectId) ? cfg.projectId : 'Online';
-    const auth = (cfg && cfg.authDomain) ? cfg.authDomain : `${pid}.firebaseapp.com`;
+  const shortHost = (cfg && cfg.url) ? cfg.url.replace(/^https?:\/\//i, '') : 'oumcqmycofyxpcphrimi.supabase.co';
 
-    if (pill) {
-      pill.className = 'fb-hub-status-pill connected';
-      if (pillText) pillText.textContent = 'Terhubung ke Cloud (Realtime)';
-    }
-    if (subText) {
-      subText.textContent = `Database utama Cloud Firestore aktif dengan sinkronisasi instan antar seluruh perangkat stasiun swap.`;
-    }
-    if (projEl) projEl.textContent = pid;
-    if (authEl) authEl.textContent = auth;
-    if (syncEl) syncEl.innerHTML = `<span style="color: #16a34a; font-weight: 700;">Realtime Cloud Aktif</span>`;
-    if (pingEl && (pingEl.textContent === '-' || pingEl.textContent === 'Offline')) pingEl.textContent = 'Siap Diuji';
+  if (pill) {
+    pill.className = 'fb-hub-status-pill connected';
+    if (pillText) pillText.textContent = hasKey ? 'Standby • Key Terpasang' : 'Standby • Backup Siap';
+  }
+  if (subText) {
+    subText.textContent = hasKey
+      ? 'Mirror 6 sheet siap diuji via Publishable Key. Google Sheets tetap utama.'
+      : 'Mirror 6 sheet lengkap (DATA INPUT, SCEDHULE, DATA PROBLEM, dll). Google Sheets tetap utama.';
+  }
+  if (projEl) projEl.textContent = shortHost;
+  if (authEl) authEl.textContent = hasKey ? 'Key Configured' : 'Standby';
+  if (syncEl) {
+    syncEl.innerHTML = hasKey
+      ? '<span style="color:#059669;font-weight:700;">Mirror Siap Uji</span>'
+      : '<span style="color:#059669;font-weight:700;">Mirror Standby</span>';
+  }
+  if (pingEl && (pingEl.textContent === '-' || pingEl.textContent === 'Offline')) {
+    pingEl.textContent = hasKey ? 'Siap Diuji' : 'Standby';
+  }
+  if (topBadge) {
+    topBadge.style.display = 'inline-flex';
+    topBadge.className = 'firestore-top-badge connected';
+    topBadge.innerHTML = '<span class="dot pulse-green"></span> Sheets Utama • Supabase Standby';
+  }
 
-    if (btnMigrate) {
-      btnMigrate.innerHTML = '<svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Sinkronkan Ulang ke Cloud';
-    }
+  if (legacyBanner && legacyTitle) {
+    legacyBanner.style.background = '#f0fdf4';
+    legacyTitle.style.color = '#15803d';
+    legacyTitle.innerHTML = `Google Sheets Utama • Supabase Cloud Standby (<strong>${shortHost}</strong>)`;
+    if (legacySub) legacySub.textContent = 'Operasional lapangan tetap menggunakan Google Sheets tanpa gangguan.';
+  }
 
-    if (legacyBanner && legacyTitle) {
-      legacyBanner.style.background = '#f0fdf4';
-      legacyTitle.style.color = '#15803d';
-      legacyTitle.innerHTML = `Terhubung ke Cloud Firestore: <strong>${pid}</strong> (Realtime Cloud)`;
-      if (legacySub) legacySub.textContent = 'Data transaksi dan jadwal tersinkronisasi otomatis secara realtime antar seluruh gawai/perangkat.';
-    }
-  } else {
-    if (pill) {
-      pill.className = 'fb-hub-status-pill disconnected';
-      if (pillText) pillText.textContent = 'Mode Lokal (Offline)';
-    }
-    if (subText) {
-      subText.textContent = `Data saat ini tersimpan di browser ini. Klik 'Atur Kredensial' untuk menghubungkan ke Firebase Cloud Firestore.`;
-    }
-    if (projEl) projEl.textContent = 'Belum Dikonfigurasi';
-    if (authEl) authEl.textContent = '-';
-    if (syncEl) syncEl.innerHTML = `<span style="color: #ea580c; font-weight: 700;">Mode Penyimpanan Lokal</span>`;
-    if (pingEl) pingEl.textContent = 'Offline';
-
-    if (btnMigrate) {
-      btnMigrate.innerHTML = '<svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Migrasi 1-Click';
-    }
-
-    if (legacyBanner && legacyTitle) {
-      legacyBanner.style.background = '#fff7ed';
-      legacyTitle.style.color = '#9a3412';
-      legacyTitle.innerHTML = `Status Database: Mode Lokal (Offline Mode)`;
-      if (legacySub) legacySub.textContent = 'Data tersimpan di perangkat ini. Klik tombol di kanan atas untuk menghubungkan ke Firebase Cloud Firestore.';
-    }
+  if (typeof window.updateDbStorageUI === 'function') {
+    window.updateDbStorageUI();
   }
 }
 
@@ -32452,7 +32265,7 @@ if (typeof window.updateDbStorageUI === 'function') {
   // PWA Service Worker Registration & Instant Auto-Update
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=81')
+      navigator.serviceWorker.register('./sw.js?v=82')
         .then(function(reg) {
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
           // Paksa periksa update setiap kali aplikasi dibuka
