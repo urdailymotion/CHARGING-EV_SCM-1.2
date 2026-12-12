@@ -115,6 +115,24 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
+    if (body.action === 'save_single_schedule') {
+      const result = apiSaveSingleSchedule(body.item, body.oldItem);
+      return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (body.action === 'update_schedules') {
+      const result = apiUpdateSchedules(body.items || body.schedules);
+      return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (body.action === 'delete_schedules') {
+      const result = apiDeleteSchedules(body.items || body.schedules);
+      return ContentService.createTextOutput(JSON.stringify(result))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
     if (body.action === 'add_unit') {
       const result = apiAddUnit(body.code || body.unitCode);
       return ContentService.createTextOutput(JSON.stringify(result))
@@ -1978,6 +1996,21 @@ function getFirstEmptySwapRow_(sheet) {
   }
 }
 
+function normalizeDateISO_(raw) {
+  if (!raw) return '';
+  if (raw instanceof Date) return Utilities.formatDate(raw, 'Asia/Makassar', 'yyyy-MM-dd');
+  const s = String(raw).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (m) {
+    const d = m[1].padStart(2, '0');
+    const mo = m[2].padStart(2, '0');
+    const y = m[3].length === 2 ? ('20' + m[3]) : m[3];
+    return `${y}-${mo}-${d}`;
+  }
+  return s;
+}
+
 function apiSaveSwapTransaction(rec) {
   const lock = LockService.getScriptLock();
   try {
@@ -2074,7 +2107,7 @@ function apiSaveSwapTransaction(rec) {
       // 21 Kolom: 15=Keterangan, 16=TimeSch, 17=SwapStation, 18=OperationalMode, 19=Manpower, 20=NIK
       row = [
         finalId,
-        rec.date          || '',
+        normalizeDateISO_(rec.date) || '',
         rec.shift         || '1',
         rec.category      || 'CHARGING SWAP',
         rec.location      || 'ROOM A1',
@@ -2116,7 +2149,7 @@ function apiSaveSwapTransaction(rec) {
       // Fallback 20 Kolom lama jika sheet belum dimigrasi
       row = [
         finalId,
-        rec.date          || '',
+        normalizeDateISO_(rec.date) || '',
         rec.shift         || '1',
         rec.category      || 'CHARGING SWAP',
         rec.location      || 'ROOM A1',
@@ -2194,7 +2227,7 @@ function apiUpdateTransaction(rec) {
         if (isMigrated21) {
           const row = [
             cleanId,
-            rec.date          || '',
+            normalizeDateISO_(rec.date) || '',
             rec.shift         || '1',
             rec.category      || 'CHARGING SWAP',
             rec.location      || 'ROOM A1',
@@ -2236,7 +2269,7 @@ function apiUpdateTransaction(rec) {
         } else {
           const row = [
             cleanId,
-            rec.date          || '',
+            normalizeDateISO_(rec.date) || '',
             rec.shift         || '1',
             rec.category      || 'CHARGING SWAP',
             rec.location      || 'ROOM A1',
@@ -2860,21 +2893,147 @@ function apiSaveUploadedSchedules(schedulesList, importMode) {
       sheet.getRange(startRow, 1, rows.length, 4).setValues(rows);
     }
 
-    rows.forEach(r => {
-      const docId = `${r[0] || ''}_${r[1] || '1'}_${r[2] || ''}`.replace(/[\/\\]/g, '_');
-      syncToFirestoreFromGas_('schedules', docId, {
-        tanggal: r[0],
-        shift: r[1],
-        unit: r[2],
-        timeSch: r[3]
-      });
-    });
-
     return { 
       status: 'success', 
       message: `Berhasil menyimpan ${rows.length} data jadwal ke sheet SCEDHULE (${mode})`,
       count: rows.length 
     };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+function normalizeSchedTime_(raw) {
+  let t = String(raw || '').trim().replace(/\./g, ':');
+  if (/^\d{1,2}:\d{2}$/.test(t)) t += ':00';
+  return t;
+}
+
+function apiSaveSingleSchedule(item, oldItem) {
+  try {
+    if (!item) return { status: 'error', message: 'Item jadwal kosong' };
+    const ss = getSpreadsheet();
+    let sheet = ss.getSheetByName('SCEDHULE') || ss.getSheetByName('SCHEDULE') || ss.getSheetByName('Schedule');
+    if (!sheet) return { status: 'error', message: 'Sheet SCEDHULE tidak ditemukan' };
+
+    const tgl = formatDateCell(item.tanggal || item.date || '');
+    let sft = String(item.shift || '1').trim();
+    if (sft.toLowerCase().indexOf('malam') !== -1 || sft === '2') sft = '2'; else sft = '1';
+    const unt = String(item.unit || item.kodeUnit || '').replace(/^DT[\s\-_]*/i, '').replace(/\.0+$/, '').trim();
+    let tim = formatTimeCell(item.timeSch || item.time || '07.00.00');
+    tim = String(tim).replace(/:/g, '.');
+    if (tim.split('.').length === 2) tim += '.00';
+
+    const rows = sheet.getDataRange().getValues();
+    let updated = false;
+
+    if (oldItem) {
+      const hintIdx = Number(oldItem._noBaris || item._noBaris || 0);
+      const oTgl = formatDateCell(oldItem.tanggal || '');
+      const oSft = String(oldItem.shift || '1').trim();
+      const oUnt = String(oldItem.unit || '').replace(/^DT[\s\-_]*/i, '').replace(/\.0+$/, '').trim();
+      const oTim = normalizeSchedTime_(formatTimeCell(oldItem.timeSch || ''));
+
+      if (hintIdx >= 1 && hintIdx < rows.length) {
+        const r = rows[hintIdx];
+        if (String(r[2] || '').replace(/^DT[\s\-_]*/i, '').trim() === oUnt && formatDateCell(r[0]) === oTgl) {
+          sheet.getRange(hintIdx + 1, 1, 1, 4).setValues([[tgl, sft, unt, tim]]);
+          updated = true;
+        }
+      }
+      if (!updated) {
+        for (let i = rows.length - 1; i >= 1; i--) {
+          const r = rows[i];
+          const rTgl = formatDateCell(r[0]);
+          const rSft = String(r[1] || '').trim();
+          const rUnt = String(r[2] || '').replace(/^DT[\s\-_]*/i, '').replace(/\.0+$/, '').trim();
+          const rTim = normalizeSchedTime_(formatTimeCell(r[3]));
+          if (rTgl === oTgl && rSft === oSft && rUnt === oUnt && (!oTim || rTim === oTim)) {
+            sheet.getRange(i + 1, 1, 1, 4).setValues([[tgl, sft, unt, tim]]);
+            updated = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!updated) {
+      const lastCol1 = getLastDataRowInCol(sheet, 1);
+      const lastCol3 = getLastDataRowInCol(sheet, 3);
+      const startRow = Math.max(lastCol1, lastCol3) + 1;
+      sheet.getRange(startRow, 1, 1, 4).setValues([[tgl, sft, unt, tim]]);
+    }
+
+    return { status: 'success', updated: updated };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+function apiUpdateSchedules(items) {
+  try {
+    if (!Array.isArray(items) || items.length === 0) return { status: 'success', count: 0 };
+    let count = 0;
+    items.forEach(entry => {
+      const item = (entry && entry.item) ? entry.item : entry;
+      const oldItem = (entry && entry.oldItem) ? entry.oldItem : entry;
+      const res = apiSaveSingleSchedule(item, oldItem);
+      if (res && res.status === 'success') count++;
+    });
+    return { status: 'success', count: count };
+  } catch (err) {
+    return { status: 'error', message: err.toString() };
+  }
+}
+
+function apiDeleteSchedules(items) {
+  try {
+    if (!Array.isArray(items) || items.length === 0) return { status: 'success', deleted: 0 };
+    const ss = getSpreadsheet();
+    const sheet = ss.getSheetByName('SCEDHULE') || ss.getSheetByName('SCHEDULE') || ss.getSheetByName('Schedule');
+    if (!sheet) return { status: 'error', message: 'Sheet SCEDHULE tidak ditemukan' };
+
+    const rows = sheet.getDataRange().getValues();
+    const rowIdxToDelete = new Set();
+
+    items.forEach(item => {
+      if (!item) return;
+      const tgl = formatDateCell(item.tanggal || item.TANGGAL || '');
+      const sft = String(item.shift || item.SHIFT || '1').trim();
+      const unt = String(item.unit || item['KODE UNIT'] || '').replace(/^DT[\s\-_]*/i, '').replace(/\.0+$/, '').trim();
+      const tim = normalizeSchedTime_(formatTimeCell(item.timeSch || item['TIME SCH'] || ''));
+
+      const hintIdx = Number(item._noBaris || item.NO_BARIS || 0);
+      if (hintIdx >= 1 && hintIdx < rows.length && !rowIdxToDelete.has(hintIdx)) {
+        const hr = rows[hintIdx];
+        const hrUnt = String(hr[2] || '').replace(/^DT[\s\-_]*/i, '').replace(/\.0+$/, '').trim();
+        if (formatDateCell(hr[0]) === tgl && hrUnt === unt) {
+          rowIdxToDelete.add(hintIdx);
+          return;
+        }
+      }
+
+      for (let i = rows.length - 1; i >= 1; i--) {
+        if (rowIdxToDelete.has(i)) continue;
+        const r = rows[i];
+        const rTgl = formatDateCell(r[0]);
+        const rSft = String(r[1] || '').trim();
+        const rUnt = String(r[2] || '').replace(/^DT[\s\-_]*/i, '').replace(/\.0+$/, '').trim();
+        const rTim = normalizeSchedTime_(formatTimeCell(r[3]));
+        if (rTgl === tgl && rSft === sft && rUnt === unt && (!tim || rTim === tim)) {
+          rowIdxToDelete.add(i);
+          break;
+        }
+      }
+    });
+
+    const sortedDesc = Array.from(rowIdxToDelete).sort((a, b) => b - a);
+    sortedDesc.forEach(idx => {
+      sheet.deleteRow(idx + 1);
+    });
+    if (sortedDesc.length > 0) SpreadsheetApp.flush();
+
+    return { status: 'success', deleted: sortedDesc.length };
   } catch (err) {
     return { status: 'error', message: err.toString() };
   }

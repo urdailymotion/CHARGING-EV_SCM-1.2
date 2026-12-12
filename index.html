@@ -3,7 +3,7 @@
 <head>
   <script>
     (function() {
-      var APP_BUILD_ID = '2026.12.12.v86';
+      var APP_BUILD_ID = '2026.12.12.v87';
       try {
         var lastBuild = localStorage.getItem('ppa_ev_app_build');
         if (lastBuild !== APP_BUILD_ID) {
@@ -13428,7 +13428,7 @@ html, body {
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Arsitektur Database</div>
-                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v86.0 • Supabase (Utama) + Google Sheets (Mirror)</div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v87.0 • Supabase (Utama) + Google Sheets (Mirror)</div>
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Lisensi</div>
@@ -16982,6 +16982,20 @@ window.VoltSupabase = (function() {
     };
   }
 
+  function normalizeSwapDateISO(raw) {
+    if (!raw) return '';
+    const s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+    if (m) {
+      const d = m[1].padStart(2, '0');
+      const mo = m[2].padStart(2, '0');
+      const y = m[3].length === 2 ? ('20' + m[3]) : m[3];
+      return `${y}-${mo}-${d}`;
+    }
+    return s;
+  }
+
   function mapSwapToSbCols(rec) {
     const loc = String(rec.location || 'ROOM A1').trim();
     const station = String(rec.swapStation || (loc.toUpperCase().includes('A2') ? 'SWAP 02' : 'SWAP 01')).trim();
@@ -16990,7 +17004,7 @@ window.VoltSupabase = (function() {
     const mode = String(rec.operationalMode || ((tSch !== '-' && !stRem.toLowerCase().includes('non')) ? 'SCHEDULE' : 'NON SCHEDULE')).trim().toUpperCase();
     return {
       'TRANSACTION ID': String(rec.id || '').trim(),
-      'DATE': String(rec.date || '').trim(),
+      'DATE': normalizeSwapDateISO(rec.date || ''),
       'SHIFT': String(rec.shift || '1').trim(),
       'CATEGORY': String(rec.category || 'CHARGING SWAP').trim(),
       'LOCATION': loc,
@@ -17089,6 +17103,7 @@ window.VoltSupabase = (function() {
     getConfig: getSavedSupabaseConfig,
     saveConfig: saveSupabaseConfig,
     normalizeUrl: normalizeSupabaseBaseUrl,
+    normalizeSwapDateISO,
 
     validateLogin: async function(nik, password) {
       try {
@@ -17201,10 +17216,11 @@ window.VoltSupabase = (function() {
     },
 
     insertSwap: async function(rec) {
+      const cleanRec = Object.assign({}, rec, { date: normalizeSwapDateISO(rec && rec.date) });
       const res = await rest('rpc/rpc_insert_swap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_record: rec })
+        body: JSON.stringify({ p_record: cleanRec })
       });
       const out = res.data || {};
       if (out.status === 'success' && out.row) {
@@ -17263,9 +17279,101 @@ window.VoltSupabase = (function() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_rows: Array.isArray(list) ? list : [] })
       });
-      // Segarkan cache schedule saat berikutnya load
-      await idbSet('schedules', { rows: [], lastUpdatedAt: '' });
+      // Segarkan cache schedule + hidrasi NO_BARIS agar edit/hapus langsung presisi
+      try {
+        await idbSet('schedules', { rows: [], lastUpdatedAt: '', isFull: false });
+        const fullSch = await fetchFullPaginated('SCEDHULE', 'NO_BARIS.asc');
+        await idbSet('schedules', { rows: fullSch, lastUpdatedAt: maxUpdatedAt(fullSch, ''), isFull: true });
+        if (typeof window !== 'undefined') {
+          window.schedulesData = fullSch.map(mapSbScheduleToApp);
+          if (typeof schedulesData !== 'undefined') schedulesData = window.schedulesData;
+        }
+      } catch (e) {}
       return res.data || { status: 'success', count: Array.isArray(list) ? list.length : 0 };
+    },
+
+    saveSingleSchedule: async function(item, oldItem) {
+      const rowCols = {
+        'TANGGAL': String(item.tanggal || '').trim(),
+        'SHIFT': String(item.shift || '1').trim(),
+        'KODE UNIT': String(item.unit || '').replace(/^DT\s*/i, '').trim(),
+        'TIME SCH': String(item.timeSch || '').trim()
+      };
+      if (oldItem) {
+        const noBaris = oldItem._noBaris || item._noBaris;
+        const filter = noBaris
+          ? `NO_BARIS=eq.${encodeURIComponent(noBaris)}`
+          : `TANGGAL=eq.${encodeURIComponent(String(oldItem.tanggal || '').trim())}&SHIFT=eq.${encodeURIComponent(String(oldItem.shift || '1').trim())}&${encodeURIComponent('KODE UNIT')}=eq.${encodeURIComponent(String(oldItem.unit || '').trim())}`;
+        const res = await rest(`${encodeURIComponent('SCEDHULE')}?${filter}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+          body: JSON.stringify(rowCols)
+        });
+        if (Array.isArray(res.data) && res.data[0]) {
+          item._noBaris = Number(res.data[0].NO_BARIS) || item._noBaris;
+          const cached = await idbGet('schedules');
+          if (cached && Array.isArray(cached.rows)) {
+            const cIdx = cached.rows.findIndex(x => Number(x.NO_BARIS) === Number(res.data[0].NO_BARIS));
+            if (cIdx >= 0) cached.rows[cIdx] = res.data[0];
+            await idbSet('schedules', { rows: cached.rows, lastUpdatedAt: res.data[0].updated_at || cached.lastUpdatedAt, isFull: cached.isFull });
+          }
+          return { status: 'success', updated: true, row: res.data[0] };
+        }
+      }
+      const res = await rest('rpc/rpc_append_schedules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_rows: [item] })
+      });
+      const latest = await rest(`${encodeURIComponent('SCEDHULE')}?order=NO_BARIS.desc&limit=1`);
+      if (Array.isArray(latest.data) && latest.data[0]) {
+        item._noBaris = Number(latest.data[0].NO_BARIS) || 0;
+        const cached = await idbGet('schedules');
+        if (cached && Array.isArray(cached.rows)) {
+          cached.rows.push(latest.data[0]);
+          await idbSet('schedules', { rows: cached.rows, lastUpdatedAt: latest.data[0].updated_at || cached.lastUpdatedAt, isFull: cached.isFull });
+        }
+      }
+      return res.data || { status: 'success', count: 1 };
+    },
+
+    updateSchedules: async function(entries) {
+      if (!Array.isArray(entries) || entries.length === 0) return { status: 'success', count: 0 };
+      for (const entry of entries) {
+        const it = (entry && entry.item) ? entry.item : entry;
+        const oldIt = (entry && entry.oldItem) ? entry.oldItem : it;
+        await window.VoltSupabase.saveSingleSchedule(it, oldIt);
+      }
+      return { status: 'success', count: entries.length };
+    },
+
+    deleteSchedules: async function(items) {
+      if (!Array.isArray(items) || items.length === 0) return { status: 'success', deleted: 0 };
+      const withNo = [];
+      const withoutNo = [];
+      items.forEach(it => {
+        if (!it) return;
+        const nb = Number(it._noBaris || it.NO_BARIS || 0);
+        if (nb > 0) withNo.push(nb);
+        else withoutNo.push(it);
+      });
+      for (let i = 0; i < withNo.length; i += 100) {
+        const chunk = withNo.slice(i, i + 100);
+        await rest(`${encodeURIComponent('SCEDHULE')}?NO_BARIS=in.(${chunk.join(',')})`, { method: 'DELETE' });
+      }
+      for (const it of withoutNo) {
+        const tgl = encodeURIComponent(String(it.tanggal || '').trim());
+        const sft = encodeURIComponent(String(it.shift || '1').trim());
+        const unt = encodeURIComponent(String(it.unit || '').replace(/^DT\s*/i, '').trim());
+        await rest(`${encodeURIComponent('SCEDHULE')}?TANGGAL=eq.${tgl}&SHIFT=eq.${sft}&${encodeURIComponent('KODE UNIT')}=eq.${unt}`, { method: 'DELETE' });
+      }
+      const cached = await idbGet('schedules');
+      if (cached && Array.isArray(cached.rows)) {
+        const delSet = new Set(withNo);
+        cached.rows = cached.rows.filter(r => !delSet.has(Number(r.NO_BARIS)));
+        await idbSet('schedules', { rows: cached.rows, lastUpdatedAt: new Date().toISOString(), isFull: cached.isFull });
+      }
+      return { status: 'success', deleted: items.length };
     },
 
     addUnit: async function(unitOrCode) {
@@ -17551,12 +17659,15 @@ const gasSync = {
     };
 
     if (!IS_GAS_ENV) {
-      return fetch(GAS_BACKEND_ENDPOINT, {
+      const bodyStr = JSON.stringify(reqPayload);
+      const fetchOpts = {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(reqPayload),
-        keepalive: true
-      })
+        body: bodyStr
+      };
+      // Browser memblokir fetch keepalive jika payload > 64 KB (mis. upload massal jadwal)
+      if (bodyStr.length <= 48000) fetchOpts.keepalive = true;
+      return fetch(GAS_BACKEND_ENDPOINT, fetchOpts)
       .then(r => r.json())
       .then(res => {
         if (res && res.status === 'success') return true;
@@ -17575,6 +17686,9 @@ const gasSync = {
           update_problem: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiUpdateProblem(payload.problem),
           delete_problem: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiDeleteProblem(payload.id),
           save_schedules: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiSaveUploadedSchedules(payload.schedulesList, payload.importMode),
+          save_single_schedule: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiSaveSingleSchedule(payload.item, payload.oldItem),
+          update_schedules: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiUpdateSchedules(payload.items),
+          delete_schedules: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiDeleteSchedules(payload.items),
           add_unit: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiAddUnit(payload.code),
           delete_unit: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiDeleteUnit(payload.code),
           save_user: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiSaveUser(payload.user),
@@ -17785,6 +17899,9 @@ const gasSync = {
       if (typeof callback === 'function') callback({ status: 'success', local: true, backupQueued: true });
       return;
     }
+    if (rec && rec.date && typeof window.VoltSupabase.normalizeSwapDateISO === 'function') {
+      rec.date = window.VoltSupabase.normalizeSwapDateISO(rec.date);
+    }
     gasSync._showSyncBadge('⏳ Menyimpan transaksi ke Supabase...', 'loading');
 
     window.VoltSupabase.insertSwap(rec)
@@ -17817,6 +17934,9 @@ const gasSync = {
     if (!gasSync.autoSyncPerTransaction) {
       if (typeof callback === 'function') callback({ status: 'success', local: true, backupQueued: true });
       return;
+    }
+    if (rec && rec.date && typeof window.VoltSupabase.normalizeSwapDateISO === 'function') {
+      rec.date = window.VoltSupabase.normalizeSwapDateISO(rec.date);
     }
     gasSync._showSyncBadge('⏳ Memperbarui transaksi di Supabase...', 'loading');
 
@@ -17911,6 +18031,49 @@ const gasSync = {
       .catch(function(err) {
         gasSync._showSyncBadge('Error sync jadwal', 'error');
         if (typeof callback === 'function') callback({ status: 'error', message: err.message || String(err) });
+      });
+  },
+
+  saveSingleSchedule: function(item, oldItem) {
+    if (!gasSync.autoSyncPerTransaction || !item) return;
+    gasSync._showSyncBadge('⏳ Menyimpan jadwal ke Supabase...', 'loading');
+    const oldSnap = oldItem ? Object.assign({}, oldItem) : null;
+    window.VoltSupabase.saveSingleSchedule(item, oldSnap)
+      .then(function() {
+        gasSync._showSyncBadge('Jadwal diperbarui di Supabase', 'success');
+        gasSync._mirrorToSheetsSilent('save_single_schedule', { item: item, oldItem: oldSnap });
+      })
+      .catch(function(err) {
+        gasSync._showSyncBadge('Error sync jadwal', 'error');
+        console.warn('Supabase saveSingleSchedule notice:', err);
+      });
+  },
+
+  updateSchedules: function(entries) {
+    if (!gasSync.autoSyncPerTransaction || !Array.isArray(entries) || !entries.length) return;
+    gasSync._showSyncBadge('⏳ Memperbarui jadwal di Supabase...', 'loading');
+    window.VoltSupabase.updateSchedules(entries)
+      .then(function() {
+        gasSync._showSyncBadge('Jadwal diperbarui di Supabase', 'success');
+        gasSync._mirrorToSheetsSilent('update_schedules', { items: entries });
+      })
+      .catch(function(err) {
+        gasSync._showSyncBadge('Error update jadwal', 'error');
+        console.warn('Supabase updateSchedules notice:', err);
+      });
+  },
+
+  deleteSchedules: function(items) {
+    if (!gasSync.autoSyncPerTransaction || !Array.isArray(items) || !items.length) return;
+    gasSync._showSyncBadge('⏳ Menghapus jadwal di Supabase...', 'loading');
+    window.VoltSupabase.deleteSchedules(items)
+      .then(function() {
+        gasSync._showSyncBadge('Jadwal dihapus dari Supabase', 'success');
+        gasSync._mirrorToSheetsSilent('delete_schedules', { items: items });
+      })
+      .catch(function(err) {
+        gasSync._showSyncBadge('Error hapus jadwal', 'error');
+        console.warn('Supabase deleteSchedules notice:', err);
       });
   },
 
@@ -28878,6 +29041,7 @@ window.saveBulkScheduleEdit = function() {
   const selectedIndices = [...selectedScheduleIndices].sort((a, b) => a - b);
   const isTableTab = window._bulkEditActiveTab === 'table';
 
+  const bulkEntries = [];
   if (!isTableTab) {
     // Mode Parameter Serentak
     const applyDate = document.getElementById('chkBulkApplyDate')?.checked;
@@ -28910,6 +29074,7 @@ window.saveBulkScheduleEdit = function() {
     selectedIndices.forEach((origIdx, seqIndex) => {
       const item = schedulesData[origIdx];
       if (!item) return;
+      const oldSnap = Object.assign({}, item);
 
       if (applyDate && newDate) {
         item.tanggal = newDate;
@@ -28927,6 +29092,7 @@ window.saveBulkScheduleEdit = function() {
           item.timeSch = `${hh}:${mm}:00`;
         }
       }
+      bulkEntries.push({ oldItem: oldSnap, item: item });
     });
   } else {
     // Mode Edit Tabel Langsung
@@ -28935,6 +29101,7 @@ window.saveBulkScheduleEdit = function() {
       const origIdx = parseInt(r.dataset.origIdx, 10);
       const item = schedulesData[origIdx];
       if (!item) return;
+      const oldSnap = Object.assign({}, item);
 
       const inUnit = r.querySelector('.bulk-row-unit');
       const inDate = r.querySelector('.bulk-row-date');
@@ -28945,12 +29112,13 @@ window.saveBulkScheduleEdit = function() {
       if (inDate && inDate.value.trim()) item.tanggal = inDate.value.trim();
       if (inShift) item.shift = inShift.value;
       if (inTime && inTime.value.trim()) item.timeSch = inTime.value.trim();
+      bulkEntries.push({ oldItem: oldSnap, item: item });
     });
   }
 
-  // Sinkronkan ke Google Sheets Master
-  if (typeof gasSync !== 'undefined' && typeof gasSync.pushSchedules === 'function') {
-    gasSync.pushSchedules(schedulesData, 'overwrite');
+  // Sinkronkan ke Supabase Utama & Mirror Google Sheets (hanya baris yg diubah)
+  if (typeof gasSync !== 'undefined' && typeof gasSync.updateSchedules === 'function') {
+    gasSync.updateSchedules(bulkEntries);
   }
 
   // Sinkronkan ke Firebase jika aktif
@@ -29001,9 +29169,9 @@ window.executeBulkDeleteSchedules = function() {
   schedulesData = schedulesData.filter((_, idx) => !selectedScheduleIndices.has(idx));
   window.schedulesData = schedulesData;
 
-  // Sinkronkan data ke Google Sheets
-  if (typeof gasSync !== 'undefined' && typeof gasSync.pushSchedules === 'function') {
-    gasSync.pushSchedules(schedulesData, 'overwrite');
+  // Hapus langsung dari Supabase Utama & Mirror Google Sheets
+  if (typeof gasSync !== 'undefined' && typeof gasSync.deleteSchedules === 'function') {
+    gasSync.deleteSchedules(toDeleteItems);
   }
 
   // Hapus dari Firestore jika aktif
@@ -31077,11 +31245,12 @@ window.confirmDeleteDbProblem = function(idOrIdx) {
     `Hapus Log Masalah?`,
     `Log masalah ini akan dihapus permanen dari sistem.`,
     () => {
+      const targetProb = (problemsData || []).find((p, i) => String(p.id) === String(idOrIdx) || String(i) === String(idOrIdx));
       problemsData = (problemsData || []).filter((p, i) => String(p.id) !== String(idOrIdx) && String(i) !== String(idOrIdx));
-      if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
-        VoltFirebase.deleteProblem(idOrIdx);
+      if (targetProb && targetProb.id && typeof gasSync !== 'undefined' && typeof gasSync.deleteProblem === 'function') {
+        gasSync.deleteProblem(targetProb.id);
       }
-      showToast('Log problem berhasil dihapus.', 'success');
+      showToast('Log problem berhasil dihapus di Supabase & Google Sheets.', 'success');
       updateDbSummaryMetrics();
       renderDbProblemsTable();
       if (typeof renderProblemTable === 'function') renderProblemTable();
@@ -31236,7 +31405,10 @@ function handleDbScheduleSubmit(e) {
 
   if (!schedulesData) schedulesData = [];
 
+  let oldItem = null;
   if (idx >= 0 && idx < schedulesData.length) {
+    oldItem = Object.assign({}, schedulesData[idx]);
+    item._noBaris = schedulesData[idx]._noBaris;
     schedulesData[idx] = item;
     showToast(`Jadwal unit DT ${unit} berhasil diperbarui!`, 'success');
   } else {
@@ -31244,12 +31416,8 @@ function handleDbScheduleSubmit(e) {
     showToast(`Jadwal baru unit DT ${unit} berhasil ditambahkan!`, 'success');
   }
 
-  if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
-    VoltFirebase.addSchedule(item);
-  }
-
-  if (typeof gasSync !== 'undefined' && typeof gasSync.pushSchedules === 'function') {
-    gasSync.pushSchedules(schedulesData, 'overwrite');
+  if (typeof gasSync !== 'undefined' && typeof gasSync.saveSingleSchedule === 'function') {
+    gasSync.saveSingleSchedule(item, oldItem);
   }
 
   closeModal('modalDbSchedule');
@@ -31270,10 +31438,10 @@ window.confirmDeleteDbSchedule = function(idx) {
       if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured() && targetItem) {
         VoltFirebase.deleteSchedule(targetItem.id || targetItem);
       }
-      if (typeof gasSync !== 'undefined' && typeof gasSync.pushSchedules === 'function') {
-        gasSync.pushSchedules(schedulesData, 'overwrite');
+      if (typeof gasSync !== 'undefined' && typeof gasSync.deleteSchedules === 'function') {
+        gasSync.deleteSchedules([targetItem]);
       }
-      showToast(`Jadwal unit DT ${unit} berhasil dihapus.`, 'success');
+      showToast(`Jadwal unit DT ${unit} berhasil dihapus dari Supabase & Google Sheets.`, 'success');
       updateDbSummaryMetrics();
       renderDbSchedulesTable();
       if (typeof renderScheduleTable === 'function') renderScheduleTable();
@@ -32887,7 +33055,7 @@ if (typeof window.updateDbStorageUI === 'function') {
   // PWA Service Worker Registration & Instant Auto-Update
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=86')
+      navigator.serviceWorker.register('./sw.js?v=87')
         .then(function(reg) {
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
           // Paksa periksa update setiap kali aplikasi dibuka

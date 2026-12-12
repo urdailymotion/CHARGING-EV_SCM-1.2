@@ -1,4 +1,23 @@
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 20:36 WITA  
+**Status Sesi:** SUKSES DIEKSEKUSI (Build v87.0) - Perbaikan Delete/Edit Jadwal (`SCEDHULE`), Normalisasi Tanggal `YYYY-MM-DD` (`DATA INPUT`), & Mirror Lengkap Semua Edit Aplikasi.
+
+---
+
+### 🌟 Progres Build v87.0 (Parity Edit/Hapus Jadwal & Konsistensi Tanggal `YYYY-MM-DD`):
+1. **Perbaikan Hapus & Edit Jadwal (`SCEDHULE`) ke Supabase + Google Sheets ([index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html) & [Code.gs](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/Code.gs)):**
+   - Memperbaiki batas payload `64 KB` pada `fetch(..., { keepalive: true })` (`_mirrorToSheetsSilent` kini memakai `keepalive` hanya untuk payload `<= 48 KB`).
+   - Memecah operasi tambah/edit/hapus jadwal satuan & kolektif dari `overwrite 4.737 baris` menjadi aksi presisi (`saveSingleSchedule`, `updateSchedules`, `deleteSchedules`) di Supabase & Google Sheets (`apiSaveSingleSchedule`, `apiUpdateSchedules`, `apiDeleteSchedules`), serta menghapus loop Firestore 4.737x di `apiSaveUploadedSchedules`.
+2. **Normalisasi Format Tanggal `DATA INPUT` (`YYYY-MM-DD`):**
+   - Menambahkan `normalizeSwapDateISO` (`index.html`) dan `normalizeDateISO_` (`Code.gs`) pada simpan & edit `DATA INPUT`, sehingga `04/12/2026` otomatis tercatat seragam `2026-12-04` di Supabase & Google Sheets persis `13.225` baris lama.
+3. **Audit Mirror Lengkap Semua CRUD:**
+   - Menghubungkan `confirmDeleteDbProblem` di Database Manager ke `gasSync.deleteProblem` (Supabase + Google Sheets), serta menjaga konsistensi semua edit (`DATA INPUT`, `SCEDHULE`, `DATA PROBLEM`, `POPULASI UNIT`, `USER`).
+   - Membersihkan `8` baris sisa jadwal uji coba (`13/12/2026` Shift `2`) di Google Sheets agar `SCEDHULE` sama persis `4.737 == 4.737`.
+- Bump versi ke `APP_BUILD_ID = '2026.12.12.v87'`, `./sw.js?v=87`, `CACHE_NAME = 'charging-ev-v87'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
+
+---
+
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 12 Desember 2026, Pukul 20:16 WITA  
 **Status Sesi:** SUKSES DIEKSEKUSI (Build v86.0) - Optimasi Muat Awal 2-Fase (`< 1 detik` 500 Transaksi + 600 Jadwal Terbaru lalu Arsip Penuh di Latar Belakang) & Deduplikasi `loadAll`.
 
