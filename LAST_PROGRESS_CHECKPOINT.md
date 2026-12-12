@@ -10,6 +10,7 @@
    - Mengubah `isRangeCoveredByRecentSwaps()` dan `isRangeCoveredByRecentSchedules()` agar hanya bernilai `true` bila seluruh baris DB (`_sbTotalSwapsCount` / `_sbTotalSchedulesCount`) benar-benar sudah ada di memori, sehingga setiap filter tanggal saat boot ringan `500/600` selalu menarik langsung dari Supabase (dengan cache 60 detik `_queryCache`).
    - Memperbaiki `applyMainTableOnDemandFilter()` agar tarikan rentang tanggal membawa semua shift sehingga filter **Shift** / **Location** setelah klik **Show** tetap bekerja instan tanpa query ulang.
 - **Verifikasi Build v89.0:** Lolos `node scratch/validate_scripts.js` (`16` block), `isRangeCoveredByRecentSwaps` / `isRangeCoveredByRecentSchedules` = `false` pada boot `500`/`600`, dan uji query 1 bulan penuh Supabase (`2026-10-01..31` = `6.101` baris, `2026-11-01..30` = `4.932` baris, `2026-11-12..12-12` = `5.028` baris).
+- **Verifikasi Input Manpower:** Input **Mode Schedule** (`600` jadwal terbaru `02/12/2026`–`12/12/2026`) dan **On-Demand** (`NON SCHEDULE`) tetap aman menyimpan ke `rpc_insert_swap` Supabase + mirror diam-diam ke Google Sheets.
 - Bump versi ke `APP_BUILD_ID = '2026.12.12.v89'`, `./sw.js?v=89`, `CACHE_NAME = 'charging-ev-v89'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
 
 ---
