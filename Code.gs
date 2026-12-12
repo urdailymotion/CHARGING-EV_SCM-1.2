@@ -2027,6 +2027,7 @@ function apiSaveSwapTransaction(rec) {
 
     // Alokasi ID Resmi yang Dijamin Unik & Sekuensial
     const reqId = String((rec && rec.id) || '').trim();
+    const isFromSupabase = !!(rec && rec._syncSource === 'supabase');
     let finalId = '';
     const currentYear = new Date().getFullYear();
 
@@ -2035,8 +2036,20 @@ function apiSaveSwapTransaction(rec) {
       const reqNum = mReq ? parseInt(mReq[1], 10) : 0;
       const isAlreadyTaken = existingIds.has(reqId.toUpperCase());
 
-      // Jika ID ini BELUM pernah dipakai dan nilainya lebih besar dari maxNum yang ada di sheet:
-      if (!isAlreadyTaken && reqNum > maxNum) {
+      // Jika sinkronisasi mirror dari Supabase utama & ID sudah pernah tercatat -> lewati agar tidak dobel
+      if (isFromSupabase && isAlreadyTaken) {
+        return {
+          status: 'success',
+          message: 'Mirror dilewati: transaksi sudah ada di Google Sheets',
+          id: reqId,
+          duplicateSkipped: true
+        };
+      }
+
+      // Jika dari Supabase dan ID belum ada -> pertahankan ID resmi Supabase persis (meski urutan async tiba belakangan)
+      if (isFromSupabase && !isAlreadyTaken) {
+        finalId = reqId;
+      } else if (!isAlreadyTaken && reqNum > maxNum) {
         finalId = reqId;
       } else {
         // ID ini duplikat ATAU nomor lama yang tertinggal dari HP user -> otomatis naikkan ke nomor urut sah berikutnya!
@@ -2169,7 +2182,11 @@ function apiUpdateTransaction(rec) {
     const headerRow = rows[0].map(h => String(h || '').trim().toUpperCase());
     const isMigrated21 = headerRow.includes('OPERATIONAL MODE') || headerRow[18] === 'OPERATIONAL MODE' || sheet.getLastColumn() >= 21;
 
-    for (let i = 1; i < rows.length; i++) {
+    // Prioritas tepat NO_BARIS jika dikirim dari Supabase (mencegah salah baris untuk ID kembar)
+    const hintIdx = Number(rec._noBaris || rec._sheetRow || 0);
+    const hasExactHint = (hintIdx >= 1 && hintIdx < rows.length && String(rows[hintIdx][0] || '').trim() === cleanId);
+
+    for (let i = (hasExactHint ? hintIdx : 1); i < rows.length; i++) {
       if (String(rows[i][0]).trim() === cleanId) {
         const finalStation = rec.swapStation || (isMigrated21 ? rows[i][17] : rows[i][19]) || (String(rec.location || '').toUpperCase().includes('A2') ? 'SWAP 02' : 'SWAP 01');
         const finalMode = (rec.operationalMode || ((rec.timeSch && rec.timeSch !== '-' && String(rec.statusRemark || '').toLowerCase() !== 'non-schedule') ? 'SCHEDULE' : 'NON SCHEDULE')).trim().toUpperCase();
@@ -2911,8 +2928,16 @@ function apiDeleteTransaction(txId, fallbackMeta) {
     const targetNum = extractNum(cleanId);
     const cleanIdNorm = cleanId.replace(/[\/\\]/g, '_').toUpperCase();
 
+    // 0. Prioritas NO_BARIS persis jika dikirim dari Supabase
+    const hintIdx = Number((fallbackMeta && (fallbackMeta._noBaris || fallbackMeta._sheetRow)) || 0);
+    if (hintIdx >= 1 && hintIdx < rows.length && String(rows[hintIdx][0] || '').trim() === cleanId) {
+      deletedId = String(rows[hintIdx][0]).trim();
+      deleteSheetRowWithFilterSafe_(sheet, hintIdx + 1);
+      deleted = true;
+    }
+
     // 1. Prioritas 1: Exact Match, Normalized Match, dan Numeric Sequence Match (Cari dari baris paling bawah/terbaru ke atas)
-    for (let i = rows.length - 1; i >= 1; i--) {
+    for (let i = rows.length - 1; !deleted && i >= 1; i--) {
       const rowId = String(rows[i][0] || '').trim();
       if (!rowId) continue;
       const rowIdNorm = rowId.replace(/[\/\\]/g, '_').toUpperCase();

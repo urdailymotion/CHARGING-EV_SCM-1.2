@@ -3,7 +3,7 @@
 <head>
   <script>
     (function() {
-      var APP_BUILD_ID = '2026.12.12.v84';
+      var APP_BUILD_ID = '2026.12.12.v85';
       try {
         var lastBuild = localStorage.getItem('ppa_ev_app_build');
         if (lastBuild !== APP_BUILD_ID) {
@@ -897,7 +897,7 @@
     };
 
     var isSubmittingEarlyLogin = false;
-    window.handleSplitLoginClick = function(e) {
+    window.handleSplitLoginClick = async function(e) {
       if (e) {
         try { e.preventDefault(); } catch (err) {}
         try { e.stopPropagation(); } catch (err) {}
@@ -925,7 +925,6 @@
         }
 
         var userList = (typeof window.getAppUsers === 'function') ? window.getAppUsers() : (window.OPERATOR_USERS || window.MASTER_OPERATORS || []);
-        
         var matched = userList.find(function(u) { return String(u.nik).trim() === raw; });
         if (!matched) {
           var dm = raw.match(/\b\d{8}\b/);
@@ -936,16 +935,6 @@
         }
         if (!matched && (raw === '81230177' || raw.includes('81230177'))) {
           matched = { nik: "81230177", name: "SRIYANTO", title: "ADMIN", role: "ADMIN", dept: "Operations Administration" };
-        }
-
-        if (!matched) {
-          if (typeof window.showToast === 'function') {
-            window.showToast('NIK "' + raw + '" tidak terdaftar dalam database!', 'danger');
-          } else {
-            alert('NIK "' + raw + '" tidak terdaftar dalam database!');
-          }
-          if (nikEl) nikEl.focus();
-          return;
         }
 
         var enteredPassword = (pwdEl ? pwdEl.value : '').trim();
@@ -959,12 +948,62 @@
           return;
         }
 
-        // Verifikasi Kecocokan Password Akun
-        var isPwdValidEarly = (typeof window.verifyUserLoginPassword === 'function')
-          ? window.verifyUserLoginPassword(matched, enteredPassword)
-          : (enteredPassword === (matched.password || matched.nik));
+        isSubmittingEarlyLogin = true;
+        var loginBtnEl = document.getElementById('btnSplitLoginSubmit') || document.querySelector('#splitLoginForm button[type="submit"]');
+        var origLoginText = loginBtnEl ? loginBtnEl.innerHTML : '';
+        if (loginBtnEl) { loginBtnEl.disabled = true; loginBtnEl.textContent = 'Memverifikasi...'; }
+
+        var candidateNik = matched ? String(matched.nik).trim() : (raw.match(/\b\d{8}\b/) ? raw.match(/\b\d{8}\b/)[0] : raw);
+        var isPwdValidEarly = false;
+
+        try {
+          if (typeof window.VoltSupabase === 'object' && typeof window.VoltSupabase.validateLogin === 'function') {
+            var sbRes = await window.VoltSupabase.validateLogin(candidateNik, enteredPassword);
+            if (sbRes && sbRes.status === 'success' && sbRes.user) {
+              matched = sbRes.user;
+              isPwdValidEarly = true;
+            } else if (sbRes && sbRes.status === 'error' && !sbRes.offline) {
+              isPwdValidEarly = false;
+              if (!matched && String(sbRes.message || '').toLowerCase().includes('tidak terdaftar')) {
+                isSubmittingEarlyLogin = false;
+                if (loginBtnEl) { loginBtnEl.disabled = false; loginBtnEl.innerHTML = origLoginText; }
+                if (typeof window.showToast === 'function') window.showToast('NIK "' + raw + '" tidak terdaftar dalam database!', 'danger');
+                if (nikEl) nikEl.focus();
+                return;
+              }
+            } else if (matched) {
+              isPwdValidEarly = (typeof window.verifyUserLoginPassword === 'function')
+                ? window.verifyUserLoginPassword(matched, enteredPassword)
+                : (enteredPassword === (matched.password || matched.nik));
+            }
+          } else if (matched) {
+            isPwdValidEarly = (typeof window.verifyUserLoginPassword === 'function')
+              ? window.verifyUserLoginPassword(matched, enteredPassword)
+              : (enteredPassword === (matched.password || matched.nik));
+          }
+        } catch (authErr) {
+          if (matched) {
+            isPwdValidEarly = (typeof window.verifyUserLoginPassword === 'function')
+              ? window.verifyUserLoginPassword(matched, enteredPassword)
+              : (enteredPassword === (matched.password || matched.nik));
+          }
+        } finally {
+          if (loginBtnEl) { loginBtnEl.disabled = false; loginBtnEl.innerHTML = origLoginText; }
+        }
+
+        if (!matched) {
+          isSubmittingEarlyLogin = false;
+          if (typeof window.showToast === 'function') {
+            window.showToast('NIK "' + raw + '" tidak terdaftar dalam database!', 'danger');
+          } else {
+            alert('NIK "' + raw + '" tidak terdaftar dalam database!');
+          }
+          if (nikEl) nikEl.focus();
+          return;
+        }
 
         if (!isPwdValidEarly) {
+          isSubmittingEarlyLogin = false;
           if (typeof window.showToast === 'function') {
             window.showToast('Password yang Anda masukkan salah! Silakan periksa kembali password akun Anda.', 'danger');
           } else {
@@ -983,7 +1022,6 @@
           pwdEl.style.boxShadow = '';
         }
 
-        isSubmittingEarlyLogin = true;
         setTimeout(function() { isSubmittingEarlyLogin = false; }, 1500);
 
         var selectedDate = (dateEl && dateEl.value) ? dateEl.value : new Date().toISOString().split('T')[0];
@@ -11484,10 +11522,10 @@ html, body {
                 </button>
               </div>
               <div class="table-buttons-right" style="display: flex; align-items: center; gap: 8px;">
-                <div class="db-target-status-chip" id="chipTargetStatusTx" title="Database penyimpanan utama aktif: Google Sheets" style="display: flex; align-items: center; gap: 6px; padding: 5px 11px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <div class="db-target-status-chip" id="chipTargetStatusTx" title="Database penyimpanan utama aktif: Supabase Cloud (Mirror otomatis Google Sheets)" style="display: flex; align-items: center; gap: 6px; padding: 5px 11px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px;">
                   <span style="font-size: 11.5px; font-weight: 700; color: #475569;">Database Aktif:</span>
-                  <span class="chip-db-item chip-sheets" id="chipTxSheets" style="font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #e6f4ea; color: #008d4c; font-weight: 700; border: 1px solid #a8dab5;">Google Sheets</span>
-                  <span class="chip-db-item chip-firebase" id="chipTxFirebase" style="display: none; font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #ecfdf5; color: #059669; font-weight: 600; border: 1px solid #a7f3d0;">Supabase</span>
+                  <span class="chip-db-item chip-sheets" id="chipTxSheets" style="display: none; font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #e6f4ea; color: #008d4c; font-weight: 700; border: 1px solid #a8dab5;">Google Sheets</span>
+                  <span class="chip-db-item chip-firebase" id="chipTxFirebase" style="display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 4px; background: #ecfdf5; color: #059669; font-weight: 700; border: 1px solid #a7f3d0;">Supabase Cloud</span>
                 </div>
               </div>
             </div>
@@ -12696,8 +12734,8 @@ html, body {
           </div>
           <div class="db-header-actions">
             <!-- Cloud Database Status Badge -->
-            <div id="topFirestoreStatusPill" class="firestore-top-badge connected" style="display: inline-flex; background: #ecfdf5; color: #065f46; border-color: #a7f3d0;" title="Database Utama: Google Sheets | Cloud Backup: Supabase">
-              <span class="dot pulse-green"></span> Sheets Utama • Supabase Standby
+            <div id="topFirestoreStatusPill" class="firestore-top-badge connected" style="display: inline-flex; background: #ecfdf5; color: #065f46; border-color: #a7f3d0;" title="Database Utama: Supabase Cloud | Mirror Kedua: Google Sheets">
+              <span class="dot pulse-green"></span> Supabase Utama • Sheets Mirror
             </div>
             <button type="button" class="btn-db-quick-backup" id="btnDbHeaderQuickBackup" title="Download cadangan data lengkap (JSON)">
               <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Backup JSON
@@ -13046,34 +13084,9 @@ html, body {
         <!-- ==================== TAB 6: BACKUP & PIN ==================== -->
         <div class="db-tab-pane" id="dbPaneBackup">
 
-          <!-- 1. RINGKASAN KONEKSI DATABASE: GOOGLE SHEETS (UTAMA) & SUPABASE (STANDBY) -->
+          <!-- 1. RINGKASAN KONEKSI DATABASE: SUPABASE (UTAMA) & GOOGLE SHEETS (MIRROR KEDUA) -->
           <div class="sb-cloud-grid" id="fbHubCard">
-            <!-- Kartu 1: Google Spreadsheet (Utama Aktif) -->
-            <div class="sb-cloud-card is-sheets">
-              <div class="sb-cloud-head">
-                <div class="sb-cloud-brand">
-                  <div class="sb-cloud-ico sheets">
-                    <svg class="svg-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
-                  </div>
-                  <div>
-                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                      <strong style="font-size:14.5px;color:#0f172a;">Google Spreadsheet</strong>
-                      <span class="db-badge-pill pill-emerald">Utama • Aktif</span>
-                    </div>
-                    <div style="font-size:11.5px;color:#64748b;margin-top:2px;">Database operasional utama seluruh stasiun swap (GAS @122).</div>
-                  </div>
-                </div>
-                <a href="https://docs.google.com/spreadsheets/d/1k63AKsRQ8WK1m37akbX9nxcEA2TVOJiKjRiQhj-4Phs/edit" target="_blank" rel="noopener noreferrer" class="btn-db-open-sheet" style="padding:7px 12px;font-size:11.5px;">
-                  Buka Sheet ↗
-                </a>
-              </div>
-              <div class="sb-cloud-meta">
-                <span><strong>Master:</strong> CHARGING EV 1.2 (22 Kolom DATA INPUT)</span>
-                <span style="color:#15803d;font-weight:700;">● Simpan Utama Aktif</span>
-              </div>
-            </div>
-
-            <!-- Kartu 2: Supabase PostgreSQL (Standby / Persiapan) -->
+            <!-- Kartu 1: Supabase PostgreSQL (Utama Aktif) -->
             <div class="sb-cloud-card is-supabase">
               <div class="sb-cloud-head">
                 <div class="sb-cloud-brand">
@@ -13084,11 +13097,11 @@ html, body {
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                       <strong style="font-size:14.5px;color:#0f172a;">Supabase Cloud PostgreSQL</strong>
                       <span class="fb-hub-status-pill connected" id="fbHubStatusPill" style="padding:2px 9px;font-size:10.5px;">
-                        <span class="dot"></span> <span id="fbHubStatusText">Standby • Backup Siap</span>
+                        <span class="dot"></span> <span id="fbHubStatusText">Utama • Aktif</span>
                       </span>
                     </div>
                     <div class="fb-hub-sub" id="fbHubSubText" style="font-size:11.5px;margin-top:2px;">
-                      Mirror 6 tabel siap pakai tanpa mengganggu penyimpanan utama Google Sheets.
+                      Database utama operasional seluruh stasiun swap (muat cepat via delta cache).
                     </div>
                   </div>
                 </div>
@@ -13104,12 +13117,37 @@ html, body {
               </div>
               <div class="sb-cloud-meta">
                 <span><strong>URL:</strong> <span id="fbDetailProjectId" style="font-family:var(--font-mono,monospace);">oumcqmycofyxpcphrimi.supabase.co</span></span>
-                <span><strong>Status:</strong> <span id="fbDetailSyncStatus" style="color:#059669;font-weight:700;">Standby (6 Tabel Mirror)</span> &nbsp;•&nbsp; <span id="fbDetailLastPing">Siap Diuji</span></span>
+                <span><strong>Status:</strong> <span id="fbDetailSyncStatus" style="color:#059669;font-weight:700;">Utama Aktif (6 Tabel)</span> &nbsp;•&nbsp; <span id="fbDetailLastPing">Terhubung</span></span>
               </div>
               <span id="fbDetailAuthDomain" style="display:none;">ap-southeast-1</span>
               <span id="badgeFirebaseStatus" style="display:none;"></span>
               <span id="badgeSheetsStatus" style="display:none;"></span>
               <button type="button" id="btnStartFirebaseMigration" style="display:none;" aria-hidden="true"></button>
+            </div>
+
+            <!-- Kartu 2: Google Spreadsheet (Database Kedua / Mirror Otomatis) -->
+            <div class="sb-cloud-card is-sheets">
+              <div class="sb-cloud-head">
+                <div class="sb-cloud-brand">
+                  <div class="sb-cloud-ico sheets">
+                    <svg class="svg-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                  </div>
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <strong style="font-size:14.5px;color:#0f172a;">Google Spreadsheet</strong>
+                      <span class="db-badge-pill pill-emerald">Kedua • Auto Mirror</span>
+                    </div>
+                    <div style="font-size:11.5px;color:#64748b;margin-top:2px;">Database kedua: menerima salinan input &amp; edit diam-diam di belakang layar.</div>
+                  </div>
+                </div>
+                <a href="https://docs.google.com/spreadsheets/d/1k63AKsRQ8WK1m37akbX9nxcEA2TVOJiKjRiQhj-4Phs/edit" target="_blank" rel="noopener noreferrer" class="btn-db-open-sheet" style="padding:7px 12px;font-size:11.5px;">
+                  Buka Sheet ↗
+                </a>
+              </div>
+              <div class="sb-cloud-meta">
+                <span><strong>Master:</strong> CHARGING EV 1.2 (22 Kolom DATA INPUT)</span>
+                <span style="color:#15803d;font-weight:700;">● Auto-Mirror Aktif &nbsp;•&nbsp; <span id="lblMirrorQueueCount">Antrean: 0</span></span>
+              </div>
             </div>
           </div>
 
@@ -13123,18 +13161,18 @@ html, body {
                   <div class="panel-title-ent">
                     <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Sinkronisasi &amp; Target Database
                   </div>
-                  <span class="db-badge-pill pill-emerald" id="lblSyncModeBadge">Google Sheets Utama</span>
+                  <span class="db-badge-pill pill-emerald" id="lblSyncModeBadge">Supabase Utama + Sheets Mirror</span>
                 </div>
                 <div class="panel-body">
 
                   <!-- Alur Singkat -->
                   <div class="db-pipeline-flow" style="padding:8px 12px;margin-bottom:14px;">
-                    <div class="db-pipeline-step">Google Sheets Master (Utama)</div>
+                    <div class="db-pipeline-step">Supabase Cloud (Utama)</div>
                     <span class="db-pipeline-arrow">⇄</span>
-                    <div class="db-pipeline-step">Validasi &amp; Deduplikasi</div>
+                    <div class="db-pipeline-step">Cache Delta Cepat</div>
                     <span class="db-pipeline-arrow">⇄</span>
-                    <div class="db-pipeline-step">Supabase Cloud (Mirror)</div>
-                    <div style="margin-left:auto;font-size:11px;color:#047857;font-weight:700;" id="txtPipelineStatus">Mode Aman Aktif</div>
+                    <div class="db-pipeline-step">Google Sheets (Mirror Kedua)</div>
+                    <div style="margin-left:auto;font-size:11px;color:#047857;font-weight:700;" id="txtPipelineStatus">Mode Cepat Aktif</div>
                   </div>
 
                   <!-- LANGKAH 1: TARGET SIMPAN -->
@@ -13144,25 +13182,25 @@ html, body {
                       <label class="db-section-group-title">TARGET PENYIMPANAN AKTIF:</label>
                     </div>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
-                      <label class="db-table-chip-card" id="cardTargetSheets" style="cursor:not-allowed;border:1.5px solid #16a34a;background:#f0fdf4;padding:9px 12px;border-radius:8px;display:flex;align-items:center;gap:10px;">
-                        <input type="checkbox" id="chkTargetGoogleSheets" checked disabled style="width:17px;height:17px;accent-color:#16a34a;">
-                        <div style="width:100%;">
-                          <div style="display:flex;justify-content:space-between;align-items:center;">
-                            <strong style="color:#15803d;font-size:12.5px;">Google Spreadsheet</strong>
-                            <span style="background:#dcfce7;color:#15803d;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:800;">UTAMA</span>
-                          </div>
-                          <span style="font-size:11px;color:#475569;">Terkunci aktif selama masa persiapan.</span>
-                        </div>
-                      </label>
-
-                      <label class="db-table-chip-card" id="cardTargetFirebase" style="cursor:pointer;border:1.5px solid #cbd5e1;background:#ffffff;padding:9px 12px;border-radius:8px;display:flex;align-items:center;gap:10px;">
-                        <input type="checkbox" id="chkTargetFirebase" style="width:17px;height:17px;accent-color:#059669;">
+                      <label class="db-table-chip-card" id="cardTargetFirebase" style="cursor:not-allowed;border:1.5px solid #059669;background:#ecfdf5;padding:9px 12px;border-radius:8px;display:flex;align-items:center;gap:10px;">
+                        <input type="checkbox" id="chkTargetFirebase" checked disabled style="width:17px;height:17px;accent-color:#059669;">
                         <div style="width:100%;">
                           <div style="display:flex;justify-content:space-between;align-items:center;">
                             <strong style="color:#065f46;font-size:12.5px;">Supabase PostgreSQL</strong>
-                            <span id="lblSupabaseModeTag" style="background:#f1f5f9;color:#475569;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:800;">STANDBY</span>
+                            <span id="lblSupabaseModeTag" style="background:#d1fae5;color:#065f46;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:800;">UTAMA</span>
                           </div>
-                          <span style="font-size:11px;color:#64748b;">Siap digunakan tanpa mengalihkan Sheets.</span>
+                          <span style="font-size:11px;color:#047857;">Database utama aktif (baca/tulis super cepat).</span>
+                        </div>
+                      </label>
+
+                      <label class="db-table-chip-card" id="cardTargetSheets" style="cursor:pointer;border:1.5px solid #16a34a;background:#f0fdf4;padding:9px 12px;border-radius:8px;display:flex;align-items:center;gap:10px;">
+                        <input type="checkbox" id="chkTargetGoogleSheets" checked style="width:17px;height:17px;accent-color:#16a34a;">
+                        <div style="width:100%;">
+                          <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="color:#15803d;font-size:12.5px;">Google Spreadsheet</strong>
+                            <span style="background:#dcfce7;color:#15803d;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:800;">MIRROR</span>
+                          </div>
+                          <span style="font-size:11px;color:#475569;">Salinan otomatis diam-diam di belakang layar.</span>
                         </div>
                       </label>
                     </div>
@@ -13390,7 +13428,7 @@ html, body {
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Arsitektur Database</div>
-                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v84.0 • Google Sheets (Utama) + Supabase Cloud</div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v85.0 • Supabase (Utama) + Google Sheets (Mirror)</div>
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Lisensi</div>
@@ -16543,14 +16581,14 @@ let deleteRecordTargetId = null;
 const IS_GAS_ENV = (typeof google !== 'undefined' && typeof google.script !== 'undefined');
 
 // =============================================================================
-// 1c. STORAGE TARGET CONTROLLER (GOOGLE SHEETS UTAMA + SUPABASE STANDBY)
-// Mengatur database aktif tujuan simpan & persiapan mirror Supabase
+// 1c. STORAGE TARGET CONTROLLER (SUPABASE UTAMA + GOOGLE SHEETS MIRROR KEDUA)
+// Mengatur Supabase sebagai database utama aktif & mirror diam-diam ke Google Sheets
 // =============================================================================
 
 window.DB_STORAGE_CONFIG = {
+  saveToSupabase: true,
   saveToSheets: true,
   saveToFirebase: false,
-  saveToSupabase: false,
   lastSyncTime: null
 };
 
@@ -16560,9 +16598,9 @@ window.getDbStorageConfig = function() {
     if (raw) {
       const cfg = JSON.parse(raw);
       window.DB_STORAGE_CONFIG = {
-        saveToSheets: true, // Dikunci ke Google Sheets sebagai master operasional aktif
+        saveToSupabase: true, // Dikunci ke Supabase sebagai database utama aktif
+        saveToSheets: cfg.saveToSheets !== false, // Default aktif sebagai mirror database kedua
         saveToFirebase: false,
-        saveToSupabase: cfg.saveToSupabase === true,
         lastSyncTime: cfg.lastSyncTime || null
       };
     }
@@ -16574,9 +16612,9 @@ window.getDbStorageConfig = function() {
 
 window.saveDbStorageConfig = function(saveToSheets, saveToSupabase) {
   window.DB_STORAGE_CONFIG = {
-    saveToSheets: true,
+    saveToSupabase: true,
+    saveToSheets: saveToSheets !== false,
     saveToFirebase: false,
-    saveToSupabase: !!saveToSupabase,
     lastSyncTime: new Date().toISOString()
   };
   try {
@@ -16602,51 +16640,602 @@ window.updateDbStorageUI = function() {
   const cardFb = document.getElementById('cardTargetFirebase');
   const sbTag = document.getElementById('lblSupabaseModeTag');
 
-  if (chkSheets) {
-    chkSheets.checked = true;
-    chkSheets.disabled = true;
-    if (cardSheets) {
-      cardSheets.style.borderColor = '#16a34a';
-      cardSheets.style.background = '#f0fdf4';
-    }
-  }
   if (chkFb) {
-    chkFb.checked = !!cfg.saveToSupabase;
+    chkFb.checked = true;
+    chkFb.disabled = true;
     if (cardFb) {
-      cardFb.style.borderColor = cfg.saveToSupabase ? '#059669' : '#cbd5e1';
-      cardFb.style.background = cfg.saveToSupabase ? '#ecfdf5' : '#ffffff';
+      cardFb.style.borderColor = '#059669';
+      cardFb.style.background = '#ecfdf5';
     }
     if (sbTag) {
-      sbTag.textContent = cfg.saveToSupabase ? 'SIAP SYNC' : 'STANDBY';
-      sbTag.style.background = cfg.saveToSupabase ? '#d1fae5' : '#f1f5f9';
-      sbTag.style.color = cfg.saveToSupabase ? '#065f46' : '#475569';
+      sbTag.textContent = 'UTAMA';
+      sbTag.style.background = '#d1fae5';
+      sbTag.style.color = '#065f46';
+    }
+  }
+  if (chkSheets) {
+    chkSheets.checked = !!cfg.saveToSheets;
+    chkSheets.disabled = false;
+    if (cardSheets) {
+      cardSheets.style.borderColor = cfg.saveToSheets ? '#16a34a' : '#cbd5e1';
+      cardSheets.style.background = cfg.saveToSheets ? '#f0fdf4' : '#ffffff';
     }
   }
 
   // 2. Badge di Header Panel Database Manager
   const badgeSync = document.getElementById('lblSyncModeBadge');
   if (badgeSync) {
-    if (cfg.saveToSupabase) {
-      badgeSync.className = 'db-badge-pill pill-emerald';
-      badgeSync.textContent = 'Sheets Utama + Supabase Standby';
-    } else {
-      badgeSync.className = 'db-badge-pill pill-emerald';
-      badgeSync.textContent = 'Google Sheets Utama';
-    }
+    badgeSync.className = 'db-badge-pill pill-emerald';
+    badgeSync.textContent = cfg.saveToSheets ? 'Supabase Utama + Sheets Mirror' : 'Supabase Utama Saja';
   }
 
-  // 3. Status chips di Tabel Transaksi (#chipTargetStatusTx) - Plan B: Hanya tampilkan Google Sheets
+  // 3. Status chips di Tabel Transaksi (#chipTargetStatusTx) - Plan B: Hanya tampilkan Supabase Cloud
   const chipSheets = document.getElementById('chipTxSheets');
   const chipFb = document.getElementById('chipTxFirebase');
-  if (chipSheets) chipSheets.style.display = 'inline-block';
-  if (chipFb) chipFb.style.display = 'none';
+  if (chipSheets) chipSheets.style.display = 'none';
+  if (chipFb) {
+    chipFb.style.display = 'inline-block';
+    chipFb.textContent = 'Supabase Cloud';
+  }
 
   // 4. Status pills di Form Input Data (#bannerTargetStorageInput)
   const pillSheets = document.getElementById('pillInputSheets');
   const pillFb = document.getElementById('pillInputFirebase');
-  if (pillSheets) pillSheets.style.display = 'inline-block';
-  if (pillFb) pillFb.style.display = 'none';
+  if (pillSheets) pillSheets.style.display = 'none';
+  if (pillFb) pillFb.style.display = 'inline-block';
+
+  // 5. Update antrean mirror Google Sheets
+  if (typeof window.updateMirrorQueueUI === 'function') {
+    window.updateMirrorQueueUI();
+  }
 };
+
+// =============================================================================
+// 1d. SUPABASE PRIMARY DATABASE & INDEXEDDB DELTA-CACHE ENGINE
+// =============================================================================
+
+const DEFAULT_SUPABASE_URL = 'https://oumcqmycofyxpcphrimi.supabase.co';
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_h7QQVBAyk4cAEq3gRFNFog_9HGxz5tl';
+const SUPABASE_CONFIG_STORAGE_KEY = 'voltswap_supabase_config';
+const SUPABASE_IDB_NAME = 'voltswap_supabase_cache_v1';
+const SUPABASE_IDB_STORE = 'tables';
+
+function normalizeSupabaseBaseUrl(rawUrl) {
+  let clean = String(rawUrl || '').trim();
+  if (!clean) return DEFAULT_SUPABASE_URL;
+  clean = clean.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '').replace(/\/+$/, '');
+  return clean || DEFAULT_SUPABASE_URL;
+}
+
+function getSavedSupabaseConfig() {
+  try {
+    const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(SUPABASE_CONFIG_STORAGE_KEY) : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const savedKey = String((parsed && parsed.publishableKey) || '').trim();
+      const safeKey = (savedKey && !/^sb_secret_/i.test(savedKey) && !/service_role/i.test(savedKey))
+        ? savedKey
+        : DEFAULT_SUPABASE_PUBLISHABLE_KEY;
+      return {
+        url: normalizeSupabaseBaseUrl(parsed && parsed.url ? parsed.url : DEFAULT_SUPABASE_URL),
+        publishableKey: safeKey
+      };
+    }
+  } catch (e) {
+    console.warn('Gagal membaca konfigurasi Supabase:', e);
+  }
+  return { url: DEFAULT_SUPABASE_URL, publishableKey: DEFAULT_SUPABASE_PUBLISHABLE_KEY };
+}
+
+function saveSupabaseConfig(cfg) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (!cfg) {
+      localStorage.removeItem(SUPABASE_CONFIG_STORAGE_KEY);
+      return;
+    }
+    const rawKey = String(cfg.publishableKey || '').trim();
+    if (/^sb_secret_/i.test(rawKey) || /service_role/i.test(rawKey)) {
+      throw new Error('Secret key tidak diizinkan disimpan di browser.');
+    }
+    const payload = {
+      url: normalizeSupabaseBaseUrl(cfg.url),
+      publishableKey: rawKey || DEFAULT_SUPABASE_PUBLISHABLE_KEY
+    };
+    localStorage.setItem(SUPABASE_CONFIG_STORAGE_KEY, JSON.stringify(payload));
+  } catch (e) {
+    console.warn('Gagal menyimpan konfigurasi Supabase:', e);
+  }
+}
+
+window.VoltSupabase = (function() {
+  function getActorNik() {
+    try {
+      const raw = (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('voltswap_auth_user'))
+        || (typeof localStorage !== 'undefined' && localStorage.getItem('voltswap_auth_user'));
+      if (raw) {
+        const u = JSON.parse(raw);
+        if (u && u.nik) return String(u.nik).trim();
+      }
+    } catch (e) {}
+    return '81230177';
+  }
+
+  function openCacheDb() {
+    return new Promise((resolve) => {
+      try {
+        if (typeof indexedDB === 'undefined') return resolve(null);
+        const req = indexedDB.open(SUPABASE_IDB_NAME, 1);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(SUPABASE_IDB_STORE)) {
+            db.createObjectStore(SUPABASE_IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbGet(key) {
+    try {
+      const db = await openCacheDb();
+      if (!db) return null;
+      return await new Promise((resolve) => {
+        const tx = db.transaction(SUPABASE_IDB_STORE, 'readonly');
+        const req = tx.objectStore(SUPABASE_IDB_STORE).get(key);
+        req.onsuccess = () => { db.close(); resolve(req.result || null); };
+        req.onerror = () => { db.close(); resolve(null); };
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function idbSet(key, val) {
+    try {
+      const db = await openCacheDb();
+      if (!db) return;
+      await new Promise((resolve) => {
+        const tx = db.transaction(SUPABASE_IDB_STORE, 'readwrite');
+        tx.objectStore(SUPABASE_IDB_STORE).put({ id: key, ...val });
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); resolve(); };
+      });
+    } catch (e) {}
+  }
+
+  async function rest(pathAndQuery, opts = {}) {
+    const cfg = getSavedSupabaseConfig();
+    const url = `${cfg.url}/rest/v1/${pathAndQuery}`;
+    const res = await fetch(url, {
+      ...opts,
+      headers: {
+        'apikey': cfg.publishableKey,
+        ...(opts.headers || {})
+      }
+    });
+    const text = await res.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch (e) {}
+    if (!res.ok) {
+      const msg = (json && (json.message || json.hint)) ? `${json.message || ''} ${json.hint || ''}`.trim() : `HTTP ${res.status}`;
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    return { status: res.status, headers: res.headers, data: json };
+  }
+
+  async function fetchCount(table) {
+    const res = await rest(`${encodeURIComponent(table)}?select=NO_BARIS&limit=1`, {
+      headers: { 'Prefer': 'count=exact' }
+    });
+    const cr = res.headers.get('content-range') || '';
+    const m = cr.match(/\/(\d+)$/);
+    return m ? Number(m[1]) : 0;
+  }
+
+  async function fetchFullPaginated(table, orderCol = 'NO_BARIS.asc') {
+    const first = await rest(`${encodeURIComponent(table)}?select=*&order=${orderCol}&offset=0&limit=1000`, {
+      headers: { 'Prefer': 'count=exact' }
+    });
+    const rows = Array.isArray(first.data) ? first.data : [];
+    const cr = first.headers.get('content-range') || '';
+    const m = cr.match(/\/(\d+)$/);
+    const total = m ? Number(m[1]) : rows.length;
+    if (rows.length >= total || total <= 1000) return rows;
+
+    const offsets = [];
+    for (let off = 1000; off < total; off += 1000) offsets.push(off);
+    const results = [];
+    for (let i = 0; i < offsets.length; i += 5) {
+      const batch = offsets.slice(i, i + 5);
+      const chunks = await Promise.all(
+        batch.map(off => rest(`${encodeURIComponent(table)}?select=*&order=${orderCol}&offset=${off}&limit=1000`).then(r => Array.isArray(r.data) ? r.data : []))
+      );
+      chunks.forEach(c => results.push(...c));
+    }
+    return rows.concat(results);
+  }
+
+  function maxUpdatedAt(rows, fallbackIso) {
+    let best = fallbackIso || '';
+    for (let i = 0; i < rows.length; i++) {
+      const u = rows[i] && rows[i].updated_at ? String(rows[i].updated_at) : '';
+      if (u && (!best || u > best)) best = u;
+    }
+    return best || new Date().toISOString();
+  }
+
+  async function syncTableDelta(table, cacheKey) {
+    const cached = await idbGet(cacheKey);
+    const remoteTotal = await fetchCount(table);
+
+    if (cached && Array.isArray(cached.rows) && cached.rows.length > 0 && cached.lastUpdatedAt) {
+      const since = encodeURIComponent(cached.lastUpdatedAt);
+      const [deltaRes, tombRes] = await Promise.all([
+        rest(`${encodeURIComponent(table)}?select=*&updated_at=gt.${since}&order=NO_BARIS.asc&limit=1000`),
+        rest(`SYNC_TOMBSTONES?select=row_key,deleted_at&table_name=eq.${encodeURIComponent(table)}&deleted_at=gt.${since}&order=deleted_at.asc&limit=1000`)
+      ]);
+
+      const deltaRows = Array.isArray(deltaRes.data) ? deltaRes.data : [];
+      const tombs = Array.isArray(tombRes.data) ? tombRes.data : [];
+
+      if (deltaRows.length < 1000 && tombs.length < 1000) {
+        const byNo = new Map();
+        cached.rows.forEach(r => { if (r && r.NO_BARIS != null) byNo.set(Number(r.NO_BARIS), r); });
+        tombs.forEach(t => byNo.delete(Number(t.row_key)));
+        deltaRows.forEach(r => { if (r && r.NO_BARIS != null) byNo.set(Number(r.NO_BARIS), r); });
+
+        if (byNo.size === remoteTotal) {
+          const merged = Array.from(byNo.values());
+          const nextCursor = maxUpdatedAt(deltaRows, cached.lastUpdatedAt);
+          if (deltaRows.length > 0 || tombs.length > 0) {
+            await idbSet(cacheKey, { rows: merged, lastUpdatedAt: nextCursor });
+          }
+          return { rows: merged, hasChanges: (deltaRows.length > 0 || tombs.length > 0) };
+        }
+      }
+    }
+
+    const fullRows = await fetchFullPaginated(table, 'NO_BARIS.asc');
+    const nextCursor = maxUpdatedAt(fullRows, '');
+    await idbSet(cacheKey, { rows: fullRows, lastUpdatedAt: nextCursor });
+    return { rows: fullRows, hasChanges: true };
+  }
+
+  function mapSbSwapToApp(r) {
+    const rawSch = String(r['TIME SCH'] || '-').trim() || '-';
+    const rawSt = String(r['STATUS REMARK'] || 'On Time').trim();
+    const rawMode = String(r['OPERATIONAL MODE'] || '').trim().toUpperCase();
+    const opMode = rawMode || ((rawSch !== '-' && !rawSt.toLowerCase().includes('non')) ? 'SCHEDULE' : 'NON SCHEDULE');
+    const loc = String(r['LOCATION'] || 'ROOM A1').trim();
+    return {
+      id: String(r['TRANSACTION ID'] || '').trim(),
+      date: String(r['DATE'] || '').trim(),
+      shift: String(r['SHIFT'] || '1').trim(),
+      category: String(r['CATEGORY'] || 'CHARGING SWAP').trim(),
+      location: loc,
+      unit: String(r['KODE UNIT'] || '').trim(),
+      hm: String(r['HM'] || '-').trim(),
+      batteryBefore: String(r['BATTERY BEFORE'] || '-').trim(),
+      jamIn: String(r['JAM IN SWAP'] || '').trim(),
+      batteryAfter: String(r['BATTERY AFTER'] || '-').trim(),
+      jamOut: String(r['JAM OUT SWAP'] || '').trim(),
+      durationMin: parseFloat(r['CHARGING TIME (MENIT)']) || 6,
+      energyKwh: (typeof normalizeEnergyKwh === 'function') ? normalizeEnergyKwh(r['ENERGY (KWH)']) : (parseFloat(r['ENERGY (KWH)']) || 0),
+      statusRemark: rawSt,
+      problemRemark: String(r['PROBLEM REMARK'] || '13.NO PROBLEM').trim(),
+      keterangan: String(r['KETERANGAN'] || '-').trim(),
+      timeSch: rawSch,
+      swapStation: String(r['SWAP STATION'] || (loc.toUpperCase().includes('A2') ? 'SWAP 02' : 'SWAP 01')).trim(),
+      operationalMode: opMode,
+      operator: String(r['MANPOWER'] || '-').trim(),
+      operatorNik: String(r['NIK'] || '-').trim(),
+      timeDeviasi: (r['TIME DEVIASI'] !== undefined && r['TIME DEVIASI'] !== null && String(r['TIME DEVIASI']).trim() !== '') ? String(r['TIME DEVIASI']).trim() : '-',
+      _noBaris: Number(r.NO_BARIS) || 0,
+      _sheetRow: Number(r.NO_BARIS) || 0
+    };
+  }
+
+  function mapSwapToSbCols(rec) {
+    const loc = String(rec.location || 'ROOM A1').trim();
+    const station = String(rec.swapStation || (loc.toUpperCase().includes('A2') ? 'SWAP 02' : 'SWAP 01')).trim();
+    const tSch = String(rec.timeSch || '-').trim() || '-';
+    const stRem = String(rec.statusRemark || 'On Time').trim();
+    const mode = String(rec.operationalMode || ((tSch !== '-' && !stRem.toLowerCase().includes('non')) ? 'SCHEDULE' : 'NON SCHEDULE')).trim().toUpperCase();
+    return {
+      'TRANSACTION ID': String(rec.id || '').trim(),
+      'DATE': String(rec.date || '').trim(),
+      'SHIFT': String(rec.shift || '1').trim(),
+      'CATEGORY': String(rec.category || 'CHARGING SWAP').trim(),
+      'LOCATION': loc,
+      'KODE UNIT': String(rec.unit || '').trim(),
+      'HM': String(rec.hm || '-').trim(),
+      'BATTERY BEFORE': String(rec.batteryBefore || '-').trim(),
+      'JAM IN SWAP': String(rec.jamIn || '').trim(),
+      'BATTERY AFTER': String(rec.batteryAfter || '-').trim(),
+      'JAM OUT SWAP': String(rec.jamOut || '').trim(),
+      'CHARGING TIME (MENIT)': String(rec.durationMin ?? '6'),
+      'ENERGY (KWH)': String(rec.energyKwh ?? '0'),
+      'STATUS REMARK': stRem,
+      'PROBLEM REMARK': String(rec.problemRemark || '13.NO PROBLEM').trim(),
+      'KETERANGAN': String(rec.keterangan || '-').trim(),
+      'TIME SCH': tSch,
+      'SWAP STATION': station,
+      'OPERATIONAL MODE': mode,
+      'MANPOWER': String(rec.operator || '').trim(),
+      'NIK': String(rec.operatorNik || '').trim(),
+      'TIME DEVIASI': String(rec.timeDeviasi || '-').trim() || '-'
+    };
+  }
+
+  function mapSbScheduleToApp(r) {
+    return {
+      tanggal: String(r['TANGGAL'] || '').trim(),
+      shift: String(r['SHIFT'] || '1').trim(),
+      unit: String(r['KODE UNIT'] || '').trim(),
+      timeSch: String(r['TIME SCH'] || '').trim(),
+      _noBaris: Number(r.NO_BARIS) || 0
+    };
+  }
+
+  function mapSbProblemToApp(r, idx) {
+    return {
+      id: String(r['NO PROBLEM'] || `PRB-${idx + 1}`).trim(),
+      no: String(idx + 1),
+      date: String(r['DATE'] || '').trim(),
+      shift: String(r['SHIFT'] || '1').trim(),
+      swapStation: String(r['SWAP STATION'] || 'SWAP 01').trim(),
+      unit: String(r['KODE UNIT'] || '-').trim(),
+      problem: String(r['PROBLEM / KENDALA'] || '-').trim(),
+      timeOpen: String(r['TIME OPEN'] || '').trim(),
+      timeClose: String(r['TIME CLOSE'] || '').trim(),
+      duration: String(r['DOWNTIME (JAM)'] || '').trim()
+    };
+  }
+
+  function mapProblemToSbCols(p) {
+    return {
+      'NO PROBLEM': String(p.id || '').trim(),
+      'DATE': String(p.date || '').trim(),
+      'SHIFT': String(p.shift || '1').trim(),
+      'SWAP STATION': String(p.swapStation || 'SWAP 01').trim(),
+      'KODE UNIT': String(p.unit || '').trim(),
+      'PROBLEM / KENDALA': String(p.problem || '').trim(),
+      'TIME OPEN': String(p.timeOpen || '').trim(),
+      'TIME CLOSE': String(p.timeClose || '').trim(),
+      'DOWNTIME (JAM)': String(p.duration || '').trim()
+    };
+  }
+
+  function mapSbUnitToApp(r) {
+    return {
+      code: String(r['KODE UNIT'] || '').trim(),
+      type: String(r['TIPE ARMADA'] || 'EV Dump Truck 90T').trim(),
+      status: String(r['STATUS'] || 'Aktif').trim(),
+      note: 'Operasional Normal'
+    };
+  }
+
+  async function upsertCacheSwap(row) {
+    if (!row || row.NO_BARIS == null) return;
+    const cached = await idbGet('swaps');
+    if (cached && Array.isArray(cached.rows)) {
+      const idx = cached.rows.findIndex(x => Number(x.NO_BARIS) === Number(row.NO_BARIS));
+      if (idx >= 0) cached.rows[idx] = row;
+      else cached.rows.push(row);
+      await idbSet('swaps', { rows: cached.rows, lastUpdatedAt: row.updated_at || cached.lastUpdatedAt });
+    }
+  }
+
+  async function removeCacheSwap(noBaris, txId) {
+    const cached = await idbGet('swaps');
+    if (cached && Array.isArray(cached.rows)) {
+      cached.rows = cached.rows.filter(x => {
+        if (noBaris && Number(x.NO_BARIS) === Number(noBaris)) return false;
+        if (!noBaris && txId && String(x['TRANSACTION ID']).trim() === String(txId).trim()) return false;
+        return true;
+      });
+      await idbSet('swaps', { rows: cached.rows, lastUpdatedAt: new Date().toISOString() });
+    }
+  }
+
+  return {
+    getConfig: getSavedSupabaseConfig,
+    saveConfig: saveSupabaseConfig,
+    normalizeUrl: normalizeSupabaseBaseUrl,
+
+    validateLogin: async function(nik, password) {
+      try {
+        const res = await rest('rpc/rpc_validate_login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_nik: String(nik || '').trim(), p_password: String(password || '').trim() })
+        });
+        return res.data || { status: 'error', message: 'Respon login kosong' };
+      } catch (err) {
+        return { status: 'error', offline: true, message: err.message || 'Jaringan terputus' };
+      }
+    },
+
+    fetchAllData: async function(onFastHydrate) {
+      // 1. Hydrate instan dari IndexedDB (< 50ms) sambil menunggu delta terbaru dari cloud
+      const [cSwaps, cSch, cSmall] = await Promise.all([
+        idbGet('swaps'),
+        idbGet('schedules'),
+        idbGet('small_tables')
+      ]);
+
+      let hydratedFromCache = false;
+      if (cSwaps && Array.isArray(cSwaps.rows) && cSwaps.rows.length > 0 && typeof onFastHydrate === 'function') {
+        hydratedFromCache = true;
+        try {
+          onFastHydrate({
+            status: 'success',
+            source: 'cache',
+            swaps: cSwaps.rows.map(mapSbSwapToApp),
+            schedules: (cSch && Array.isArray(cSch.rows)) ? cSch.rows.map(mapSbScheduleToApp) : [],
+            problems: (cSmall && Array.isArray(cSmall.problems)) ? cSmall.problems : [],
+            populasi: (cSmall && Array.isArray(cSmall.populasi)) ? cSmall.populasi : [],
+            users: (cSmall && Array.isArray(cSmall.users)) ? cSmall.users : []
+          });
+        } catch (e) {}
+      }
+
+      // 2. Tarik tabel kecil penuh (~10 KB total) + delta untuk DATA INPUT & SCEDHULE secara paralel
+      const [usersRes, probRes, unitRes, swapsDelta, schDelta] = await Promise.all([
+        rest('rpc/rpc_get_users_public', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
+        rest('DATA%20PROBLEM?select=*&limit=2000'),
+        rest('POPULASI%20UNIT?select=*&order=' + encodeURIComponent('KODE UNIT') + '.asc&limit=500'),
+        syncTableDelta('DATA INPUT', 'swaps'),
+        syncTableDelta('SCEDHULE', 'schedules')
+      ]);
+
+      const users = Array.isArray(usersRes.data) ? usersRes.data : [];
+      const problems = (Array.isArray(probRes.data) ? probRes.data : []).map(mapSbProblemToApp);
+      const populasi = (Array.isArray(unitRes.data) ? unitRes.data : []).map(mapSbUnitToApp);
+
+      await idbSet('small_tables', { users, problems, populasi, updatedAt: new Date().toISOString() });
+
+      return {
+        status: 'success',
+        source: 'supabase',
+        hydratedFromCache,
+        hasChanges: swapsDelta.hasChanges || schDelta.hasChanges || !hydratedFromCache,
+        swaps: swapsDelta.rows.map(mapSbSwapToApp),
+        schedules: schDelta.rows.map(mapSbScheduleToApp),
+        problems,
+        populasi,
+        users
+      };
+    },
+
+    insertSwap: async function(rec) {
+      const res = await rest('rpc/rpc_insert_swap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_record: rec })
+      });
+      const out = res.data || {};
+      if (out.status === 'success' && out.row) {
+        await upsertCacheSwap(out.row);
+      }
+      return out;
+    },
+
+    updateSwap: async function(rec) {
+      const cols = mapSwapToSbCols(rec);
+      const filter = rec._noBaris
+        ? `NO_BARIS=eq.${encodeURIComponent(rec._noBaris)}`
+        : `${encodeURIComponent('TRANSACTION ID')}=eq.${encodeURIComponent(rec.id)}`;
+      const res = await rest(`${encodeURIComponent('DATA INPUT')}?${filter}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'return=representation' },
+        body: JSON.stringify(cols)
+      });
+      if (Array.isArray(res.data) && res.data[0]) {
+        await upsertCacheSwap(res.data[0]);
+      }
+      return { status: 'success', updated: Array.isArray(res.data) ? res.data.length > 0 : true };
+    },
+
+    deleteSwap: async function(id, meta) {
+      const noBaris = meta && (meta._noBaris || meta._sheetRow);
+      const filter = noBaris
+        ? `NO_BARIS=eq.${encodeURIComponent(noBaris)}`
+        : `${encodeURIComponent('TRANSACTION ID')}=eq.${encodeURIComponent(id)}`;
+      await rest(`${encodeURIComponent('DATA INPUT')}?${filter}`, { method: 'DELETE' });
+      await removeCacheSwap(noBaris, id);
+      return { status: 'success', id };
+    },
+
+    saveProblem: async function(prob) {
+      const row = mapProblemToSbCols(prob);
+      await rest(`${encodeURIComponent('DATA PROBLEM')}?on_conflict=${encodeURIComponent('NO PROBLEM')}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([row])
+      });
+      return { status: 'success' };
+    },
+
+    deleteProblem: async function(probId) {
+      await rest(`${encodeURIComponent('DATA PROBLEM')}?${encodeURIComponent('NO PROBLEM')}=eq.${encodeURIComponent(probId)}`, {
+        method: 'DELETE'
+      });
+      return { status: 'success' };
+    },
+
+    pushSchedules: async function(list, importMode) {
+      const fn = (importMode === 'overwrite') ? 'rpc_replace_schedules' : 'rpc_append_schedules';
+      const res = await rest(`rpc/${fn}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_rows: Array.isArray(list) ? list : [] })
+      });
+      // Segarkan cache schedule saat berikutnya load
+      await idbSet('schedules', { rows: [], lastUpdatedAt: '' });
+      return res.data || { status: 'success', count: Array.isArray(list) ? list.length : 0 };
+    },
+
+    addUnit: async function(unitOrCode) {
+      const obj = (typeof unitOrCode === 'object' && unitOrCode !== null)
+        ? unitOrCode
+        : { code: unitOrCode, type: 'EV Dump Truck 90T', status: 'Aktif' };
+      const code = String(obj.code || '').replace(/^DT\s*/i, '').trim();
+      if (!code) return { status: 'error', message: 'Kode unit kosong' };
+      await rest(`${encodeURIComponent('POPULASI UNIT')}?on_conflict=${encodeURIComponent('KODE UNIT')}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([{
+          'KODE UNIT': code,
+          'TIPE ARMADA': String(obj.type || 'EV Dump Truck 90T').trim(),
+          'STATUS': String(obj.status || 'Aktif').trim()
+        }])
+      });
+      return { status: 'success', code };
+    },
+
+    deleteUnit: async function(code) {
+      const cleanCode = String(code || '').replace(/^DT\s*/i, '').trim();
+      await rest(`${encodeURIComponent('POPULASI UNIT')}?${encodeURIComponent('KODE UNIT')}=eq.${encodeURIComponent(cleanCode)}`, {
+        method: 'DELETE'
+      });
+      return { status: 'success', code: cleanCode };
+    },
+
+    saveUser: async function(user) {
+      const res = await rest('rpc/rpc_save_user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_user: user || {}, p_actor_nik: getActorNik() })
+      });
+      return res.data || { status: 'success' };
+    },
+
+    deleteUser: async function(nik) {
+      const res = await rest('rpc/rpc_delete_user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_nik: String(nik || '').trim(), p_actor_nik: getActorNik() })
+      });
+      return res.data || { status: 'success' };
+    },
+
+    clearLocalCache: async function() {
+      await Promise.all([
+        idbSet('swaps', { rows: [], lastUpdatedAt: '' }),
+        idbSet('schedules', { rows: [], lastUpdatedAt: '' }),
+        idbSet('small_tables', { users: [], problems: [], populasi: [] })
+      ]);
+    }
+  };
+})();
 
 
 window.syncAndRenderAllViews = function() {
@@ -16823,9 +17412,121 @@ function sortTransactionsLatestFirst(a, b) {
 window.sortTransactionsLatestFirst = sortTransactionsLatestFirst;
 
 const GAS_BACKEND_ENDPOINT = 'https://script.google.com/macros/s/AKfycbz1S0_VHO2QaVFEKFjRxhtFhlCHqxI9MyNffFSM6iTfQA02lio6VAM_bf41vIRCk8Bh5Q/exec';
+const MIRROR_QUEUE_KEY = 'voltswap_sheets_mirror_queue';
+
+window.updateMirrorQueueUI = function() {
+  const el = document.getElementById('lblMirrorQueueCount');
+  if (!el) return;
+  try {
+    const q = JSON.parse((typeof localStorage !== 'undefined' ? localStorage.getItem(MIRROR_QUEUE_KEY) : null) || '[]');
+    const n = Array.isArray(q) ? q.length : 0;
+    el.textContent = n > 0 ? `Antrean Mirror: ${n}` : 'Tersalin 100%';
+    el.style.color = n > 0 ? '#d97706' : '#15803d';
+  } catch (e) {}
+};
 
 const gasSync = {
   endpoint: GAS_BACKEND_ENDPOINT,
+  _isFlushingMirror: false,
+
+  _getMirrorQueue: function() {
+    try {
+      const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(MIRROR_QUEUE_KEY) : null;
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  _saveMirrorQueue: function(arr) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(MIRROR_QUEUE_KEY, JSON.stringify((arr || []).slice(-200)));
+      }
+      if (typeof window.updateMirrorQueueUI === 'function') window.updateMirrorQueueUI();
+    } catch (e) {}
+  },
+
+  _enqueueMirror: function(action, payload) {
+    const q = gasSync._getMirrorQueue();
+    q.push({ action, payload: payload || {}, ts: Date.now() });
+    gasSync._saveMirrorQueue(q);
+  },
+
+  // Mengirim salinan diam-diam ke Google Sheets di belakang layar tanpa mengganggu layar operator
+  _mirrorToSheetsSilent: function(action, payload, isRetry) {
+    const cfg = (typeof window.getDbStorageConfig === 'function') ? window.getDbStorageConfig() : { saveToSheets: true };
+    if (cfg && cfg.saveToSheets === false) return Promise.resolve(true);
+
+    const reqPayload = Object.assign({ action: action }, payload || {});
+    const enqueueOnFail = () => {
+      if (!isRetry) gasSync._enqueueMirror(action, payload);
+      return false;
+    };
+
+    if (!IS_GAS_ENV) {
+      return fetch(GAS_BACKEND_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(reqPayload),
+        keepalive: true
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res && res.status === 'success') return true;
+        return enqueueOnFail();
+      })
+      .catch(() => enqueueOnFail());
+    }
+
+    return new Promise((resolve) => {
+      try {
+        const fnMap = {
+          save_swap: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiSaveSwapTransaction(payload.record),
+          update_swap: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiUpdateTransaction(payload.record),
+          delete_swap: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiDeleteTransaction(payload.id, payload.meta || {}),
+          save_problem: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiSaveProblemLog(payload.problem),
+          update_problem: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiUpdateProblem(payload.problem),
+          delete_problem: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiDeleteProblem(payload.id),
+          save_schedules: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiSaveUploadedSchedules(payload.schedulesList, payload.importMode),
+          add_unit: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiAddUnit(payload.code),
+          delete_unit: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiDeleteUnit(payload.code),
+          save_user: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiSaveUser(payload.user),
+          delete_user: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiDeleteUser(payload.nik),
+          sync_all_users: () => google.script.run.withSuccessHandler(() => resolve(true)).withFailureHandler(() => resolve(enqueueOnFail())).apiSyncAllUsers(payload.usersList)
+        };
+        if (fnMap[action]) fnMap[action]();
+        else resolve(true);
+      } catch (e) {
+        resolve(enqueueOnFail());
+      }
+    });
+  },
+
+  _flushMirrorQueue: async function() {
+    if (gasSync._isFlushingMirror) return;
+    const queue = gasSync._getMirrorQueue();
+    if (!queue.length) {
+      if (typeof window.updateMirrorQueueUI === 'function') window.updateMirrorQueueUI();
+      return;
+    }
+    gasSync._isFlushingMirror = true;
+    try {
+      const remaining = [];
+      for (let i = 0; i < queue.length; i++) {
+        const item = queue[i];
+        const ok = await gasSync._mirrorToSheetsSilent(item.action, item.payload, true);
+        if (!ok) {
+          remaining.push(...queue.slice(i));
+          break;
+        }
+      }
+      gasSync._saveMirrorQueue(remaining);
+    } finally {
+      gasSync._isFlushingMirror = false;
+    }
+  },
 
   // Unified HTTP API Caller for Netlify, PWA Standalone & External Domains
   _callGasApi: function(action, payload, onSuccess, onFailure) {
@@ -16862,7 +17563,8 @@ const gasSync = {
           id: (typeof canonicalSwapId === 'function') ? canonicalSwapId(s.id) : (s.id || ''),
           operationalMode: opMode,
           energyKwh: (typeof normalizeEnergyKwh === 'function') ? normalizeEnergyKwh(s.energyKwh) : (parseFloat(s.energyKwh) || 0),
-          _sheetRow: idx + 2
+          _sheetRow: Number(s._sheetRow || s._noBaris || (idx + 2)),
+          _noBaris: Number(s._noBaris || 0)
         };
       });
       if (typeof sortTransactionsLatestFirst === 'function') {
@@ -16894,30 +17596,56 @@ const gasSync = {
       if (typeof window.saveAppUsers === 'function') window.saveAppUsers(result.users, false);
     }
     window._gasDataLoaded = true;
-    gasSync._showSyncBadge('Terhubung ke Google Sheets', 'success');
+    gasSync._showSyncBadge(result.source === 'supabase' || result.source === 'cache' ? 'Terhubung ke Supabase Cloud' : 'Terhubung ke Google Sheets', 'success');
     if (typeof window.syncAndRenderAllViews === 'function') {
       window.syncAndRenderAllViews();
     }
   },
 
   /**
-   * Load semua data dari GAS (Google Sheets Master)
-   * Mendukung Google Apps Script iframe maupun PWA di Netlify / domain luar
+   * Load semua data dari Supabase (Utama + IndexedDB Delta Cache agar reload sangat cepat)
+   * Otomatis fallback ke Google Sheets jika jaringan Supabase terputus
    */
   loadAll: function(onComplete, retryCount) {
+    retryCount = retryCount || 0;
+    gasSync._showSyncBadge('⏳ Memuat data dari Supabase...', 'loading');
+
+    // Flush antrean mirror Google Sheets di belakang layar
+    setTimeout(() => { gasSync._flushMirrorQueue(); }, 800);
+
+    if (typeof window.VoltSupabase === 'object' && typeof window.VoltSupabase.fetchAllData === 'function') {
+      let fastRendered = false;
+      window.VoltSupabase.fetchAllData(function(cachedResult) {
+        fastRendered = true;
+        gasSync._processResult(cachedResult);
+      })
+      .then(function(result) {
+        if (!fastRendered || result.hasChanges) {
+          gasSync._processResult(result);
+        } else {
+          gasSync._showSyncBadge('Data Supabase sinkron (Cepat)', 'success');
+        }
+        if (typeof onComplete === 'function') onComplete(true);
+      })
+      .catch(function(err) {
+        console.warn('Supabase load fallback ke GAS Sheets:', err);
+        gasSync._loadAllFromGasFallback(onComplete, retryCount);
+      });
+      return;
+    }
+
+    gasSync._loadAllFromGasFallback(onComplete, retryCount);
+  },
+
+  _loadAllFromGasFallback: function(onComplete, retryCount) {
     retryCount = retryCount || 0;
     const isDirectExternal = (!IS_GAS_ENV && (location.hostname !== 'script.google.com' && !location.hostname.includes('googleusercontent.com')));
 
     if (isDirectExternal || typeof google === 'undefined' || typeof google.script === 'undefined' || typeof google.script.run === 'undefined') {
       if (!isDirectExternal && retryCount < 10) {
-        setTimeout(function() {
-          gasSync.loadAll(onComplete, retryCount + 1);
-        }, 250);
+        setTimeout(function() { gasSync._loadAllFromGasFallback(onComplete, retryCount + 1); }, 250);
         return;
       }
-      
-      // Jalur PWA Netlify / External Host
-      gasSync._showSyncBadge('⏳ Menghubungkan ke API Cloud...', 'loading');
       gasSync._callGasApi('get_all', {}, function(result) {
         gasSync._processResult(result);
         if (typeof onComplete === 'function') onComplete(true);
@@ -16929,8 +17657,6 @@ const gasSync = {
       return;
     }
 
-    // Jalur Native Google Apps Script
-    gasSync._showSyncBadge('⏳ Memuat data dari Google Sheets...', 'loading');
     google.script.run
       .withSuccessHandler(function(result) {
         if (result && result.status === 'success') {
@@ -16954,41 +17680,32 @@ const gasSync = {
       if (typeof callback === 'function') callback({ status: 'success', local: true, backupQueued: true });
       return;
     }
+    gasSync._showSyncBadge('⏳ Menyimpan transaksi ke Supabase...', 'loading');
 
-    gasSync._showSyncBadge('⏳ Menyimpan transaksi ke Google Sheets...', 'loading');
-
-    // 1. Jalur PWA Netlify (HTTP API)
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('save_swap', { record: rec }, function(result) {
-        gasSync._showSyncBadge('Transaksi tersimpan di Sheets', 'success');
-        showToast('️ Transaksi tersinkron ke Google Sheets!', 'success');
-        if (typeof callback === 'function') callback(result);
-      }, function(errMsg) {
-        gasSync._showSyncBadge('Gagal sync ke Sheets', 'warn');
-        showToast('Gagal sync ke Sheets: ' + errMsg, 'warning');
-        if (typeof callback === 'function') callback({ status: 'error', message: errMsg });
-      });
-      return;
-    }
-
-    // 2. Jalur Native Google Apps Script
-    google.script.run
-      .withSuccessHandler(function(result) {
-        if (result && result.status === 'success') {
-          gasSync._showSyncBadge('Transaksi tersimpan di Sheets', 'success');
-          showToast('️ Transaksi tersinkron ke Google Sheets!', 'success');
+    window.VoltSupabase.insertSwap(rec)
+      .then(function(res) {
+        if (res && res.status === 'success') {
+          rec.id = res.id || rec.id;
+          rec._noBaris = Number(res.noBaris || 0);
+          rec._sheetRow = Number(res.noBaris || 0);
+          gasSync._showSyncBadge('Tersimpan di Supabase', 'success');
+          if (typeof callback === 'function') callback(res);
+          // Diam-diam kirim salinan ke Google Sheets di belakang layar
+          gasSync._mirrorToSheetsSilent('save_swap', { record: Object.assign({}, rec, { _syncSource: 'supabase' }) });
         } else {
-          gasSync._showSyncBadge('Gagal sync ke Sheets', 'warn');
-          showToast('Gagal sync ke Sheets: ' + (result ? result.message : ''), 'warning');
+          throw new Error((res && res.message) || 'Gagal insert ke Supabase');
         }
-        if (typeof callback === 'function') callback(result);
       })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error sync transaksi', 'error');
-        showToast('GAS sync error: ' + err, 'danger');
-        if (typeof callback === 'function') callback({ status: 'error', message: String(err) });
-      })
-      .apiSaveSwapTransaction(rec);
+      .catch(function(err) {
+        console.warn('Supabase pushTransaction gagal, fallback ke GAS:', err);
+        gasSync._callGasApi('save_swap', { record: rec }, function(result) {
+          gasSync._showSyncBadge('Tersimpan (Sheets Fallback)', 'success');
+          if (typeof callback === 'function') callback(result);
+        }, function(errMsg) {
+          gasSync._showSyncBadge('Gagal simpan ke database', 'error');
+          if (typeof callback === 'function') callback({ status: 'error', message: errMsg });
+        });
+      });
   },
 
   updateTransaction: function(rec, callback) {
@@ -16996,166 +17713,82 @@ const gasSync = {
       if (typeof callback === 'function') callback({ status: 'success', local: true, backupQueued: true });
       return;
     }
+    gasSync._showSyncBadge('⏳ Memperbarui transaksi di Supabase...', 'loading');
 
-    gasSync._showSyncBadge('⏳ Memperbarui transaksi di Google Sheets...', 'loading');
-
-    // 1. Jalur PWA Netlify (HTTP API)
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('update_swap', { record: rec }, function(result) {
-        gasSync._showSyncBadge('Transaksi diperbarui di Sheets', 'success');
-        showToast('️ Transaksi diperbarui di Google Sheets!', 'success');
-        if (typeof callback === 'function') callback(result);
-      }, function(errMsg) {
-        gasSync._showSyncBadge('Gagal update di Sheets', 'warn');
-        if (typeof callback === 'function') callback({ status: 'error', message: errMsg });
+    window.VoltSupabase.updateSwap(rec)
+      .then(function(res) {
+        gasSync._showSyncBadge('Diperbarui di Supabase', 'success');
+        if (typeof callback === 'function') callback(res);
+        // Diam-diam perbarui Google Sheets di belakang layar
+        gasSync._mirrorToSheetsSilent('update_swap', { record: Object.assign({}, rec, { _syncSource: 'supabase' }) });
+      })
+      .catch(function(err) {
+        console.warn('Supabase updateSwap notice:', err);
+        gasSync._mirrorToSheetsSilent('update_swap', { record: rec });
+        if (typeof callback === 'function') callback({ status: 'error', message: err.message || String(err) });
       });
-      return;
-    }
-
-    // 2. Jalur Native Google Apps Script
-    google.script.run
-      .withSuccessHandler(function(result) {
-        if (result && result.status === 'success') {
-          gasSync._showSyncBadge('Transaksi diperbarui di Sheets', 'success');
-          showToast('️ Transaksi diperbarui di Google Sheets!', 'success');
-        } else {
-          gasSync._showSyncBadge('Gagal update di Sheets', 'warn');
-        }
-        if (typeof callback === 'function') callback(result);
-      })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error update transaksi', 'error');
-      })
-      .apiUpdateTransaction(rec);
   },
 
   deleteTransaction: function(id, metaOrCallback, maybeCallback) {
     if (!gasSync.autoSyncPerTransaction) return;
-    gasSync._showSyncBadge('⏳ Menghapus transaksi di Google Sheets...', 'loading');
+    gasSync._showSyncBadge('⏳ Menghapus transaksi di Supabase...', 'loading');
 
     const meta = (typeof metaOrCallback === 'object' && metaOrCallback !== null) ? metaOrCallback : {};
     const callback = typeof metaOrCallback === 'function' ? metaOrCallback : maybeCallback;
 
-    // 1. Jalur PWA Netlify (HTTP API)
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('delete_swap', { id: id, meta: meta }, function(res) {
-        gasSync._showSyncBadge('Transaksi dihapus dari Google Sheets', 'success');
-        showToast(`Transaksi ${id} berhasil dihapus dari Google Sheets!`, 'success');
+    window.VoltSupabase.deleteSwap(id, meta)
+      .then(function(res) {
+        gasSync._showSyncBadge('Dihapus dari Supabase', 'success');
         if (typeof callback === 'function') callback(res);
-      }, function(errMsg) {
-        gasSync._showSyncBadge('Gagal hapus di Sheets', 'warn');
-        showToast(`Gagal hapus di Sheets: ${errMsg}`, 'warning');
-        if (typeof callback === 'function') callback({ status: 'error', message: errMsg });
+        // Diam-diam hapus baris yang sama dari Google Sheets
+        gasSync._mirrorToSheetsSilent('delete_swap', { id: id, meta: meta });
+      })
+      .catch(function(err) {
+        gasSync._showSyncBadge('Gagal hapus di Supabase', 'error');
+        if (typeof callback === 'function') callback({ status: 'error', message: err.message || String(err) });
       });
-      return;
-    }
-
-    // 2. Jalur Native Google Apps Script
-    google.script.run
-      .withSuccessHandler(function(res) {
-        if (res && res.status === 'success') {
-          gasSync._showSyncBadge('Transaksi dihapus dari Google Sheets', 'success');
-          showToast(`Transaksi ${id} berhasil dihapus dari Google Sheets!`, 'success');
-        } else {
-          gasSync._showSyncBadge('Gagal hapus di Sheets', 'warn');
-        }
-        if (typeof callback === 'function') callback(res);
-      })
-      .withFailureHandler(function(err) {
-        showToast('GAS Error: ' + err, 'danger');
-        if (typeof callback === 'function') callback({ status: 'error', message: String(err) });
-      })
-      .apiDeleteTransaction(id, meta);
   },
 
   pushProblem: function(prob) {
     if (!gasSync.autoSyncPerTransaction) return;
-    gasSync._showSyncBadge('⏳ Menyimpan problem ke Google Sheets...', 'loading');
-
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('save_problem', { problem: prob }, function(result) {
-        gasSync._showSyncBadge('Problem tersimpan di Sheets', 'success');
-        showToast('️ Log gangguan tersinkron ke Google Sheets!', 'success');
-      }, function(errMsg) {
+    gasSync._showSyncBadge('⏳ Menyimpan problem ke Supabase...', 'loading');
+    window.VoltSupabase.saveProblem(prob)
+      .then(function() {
+        gasSync._showSyncBadge('Problem tersimpan di Supabase', 'success');
+        gasSync._mirrorToSheetsSilent('save_problem', { problem: prob });
+      })
+      .catch(function(err) {
         gasSync._showSyncBadge('Error sync problem', 'error');
-        showToast('GAS Error saat simpan problem: ' + errMsg, 'danger');
+        console.warn('Supabase saveProblem notice:', err);
       });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(result) {
-        if (result && result.status === 'success') {
-          gasSync._showSyncBadge('Problem tersimpan di Sheets', 'success');
-          showToast('️ Log gangguan tersinkron ke Google Sheets!', 'success');
-        } else {
-          gasSync._showSyncBadge('Gagal sync problem', 'warn');
-          showToast('Gagal sync problem: ' + (result ? result.message : ''), 'warning');
-        }
-      })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error sync problem', 'error');
-        showToast('GAS Error saat simpan problem: ' + err, 'danger');
-      })
-      .apiSaveProblemLog(prob);
   },
 
   updateProblem: function(prob) {
     if (!gasSync.autoSyncPerTransaction) return;
-    gasSync._showSyncBadge('⏳ Memperbarui problem di Google Sheets...', 'loading');
-
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('update_problem', { problem: prob }, function(result) {
-        gasSync._showSyncBadge('Problem diperbarui di Sheets', 'success');
-        showToast('️ Perubahan log gangguan tersinkron ke Google Sheets!', 'success');
-      }, function(errMsg) {
+    gasSync._showSyncBadge('⏳ Memperbarui problem di Supabase...', 'loading');
+    window.VoltSupabase.saveProblem(prob)
+      .then(function() {
+        gasSync._showSyncBadge('Problem diperbarui di Supabase', 'success');
+        gasSync._mirrorToSheetsSilent('update_problem', { problem: prob });
+      })
+      .catch(function(err) {
         gasSync._showSyncBadge('Error update problem', 'error');
+        console.warn('Supabase updateProblem notice:', err);
       });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(result) {
-        if (result && result.status === 'success') {
-          gasSync._showSyncBadge('Problem diperbarui di Sheets', 'success');
-          showToast('️ Perubahan log gangguan tersinkron ke Google Sheets!', 'success');
-        } else {
-          gasSync._showSyncBadge('Gagal update problem', 'warn');
-        }
-      })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error update problem', 'error');
-      })
-      .apiUpdateProblem(prob);
   },
 
   deleteProblem: function(probId) {
     if (!gasSync.autoSyncPerTransaction) return;
-    gasSync._showSyncBadge('⏳ Menghapus problem di Google Sheets...', 'loading');
-
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('delete_problem', { id: probId }, function(result) {
-        gasSync._showSyncBadge('Problem dihapus dari Sheets', 'success');
-        showToast('️ Log gangguan dihapus dari Google Sheets!', 'info');
-      }, function(errMsg) {
+    gasSync._showSyncBadge('⏳ Menghapus problem di Supabase...', 'loading');
+    window.VoltSupabase.deleteProblem(probId)
+      .then(function() {
+        gasSync._showSyncBadge('Problem dihapus dari Supabase', 'success');
+        gasSync._mirrorToSheetsSilent('delete_problem', { id: probId });
+      })
+      .catch(function(err) {
         gasSync._showSyncBadge('Error hapus problem', 'error');
+        console.warn('Supabase deleteProblem notice:', err);
       });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(result) {
-        if (result && result.status === 'success') {
-          gasSync._showSyncBadge('Problem dihapus dari Sheets', 'success');
-          showToast('️ Log gangguan dihapus dari Google Sheets!', 'info');
-        } else {
-          gasSync._showSyncBadge('Gagal hapus problem', 'warn');
-        }
-      })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error hapus problem', 'error');
-      })
-      .apiDeleteProblem(probId);
   },
 
   pushSchedules: function(schedulesList, importMode, callback) {
@@ -17163,220 +17796,106 @@ const gasSync = {
       if (typeof callback === 'function') callback({ status: 'success', local: true, backupQueued: true });
       return;
     }
-    gasSync._showSyncBadge('⏳ Menyimpan jadwal ke Google Sheets...', 'loading');
-
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('save_schedules', { schedulesList: schedulesList, importMode: importMode }, function(result) {
-        gasSync._showSyncBadge('Jadwal tersimpan di Sheets', 'success');
-        showToast(`️ ${result.count || schedulesList.length} data jadwal tersinkron ke Google Sheets!`, 'success');
-        if (typeof callback === 'function') callback(result);
-      }, function(errMsg) {
+    gasSync._showSyncBadge('⏳ Menyimpan jadwal ke Supabase...', 'loading');
+    window.VoltSupabase.pushSchedules(schedulesList, importMode)
+      .then(function(res) {
+        gasSync._showSyncBadge('Jadwal tersimpan di Supabase', 'success');
+        if (typeof callback === 'function') callback(res);
+        gasSync._mirrorToSheetsSilent('save_schedules', { schedulesList: schedulesList, importMode: importMode });
+      })
+      .catch(function(err) {
         gasSync._showSyncBadge('Error sync jadwal', 'error');
-        showToast('GAS Error saat simpan jadwal: ' + errMsg, 'danger');
-        if (typeof callback === 'function') callback({ status: 'error', message: String(errMsg) });
+        if (typeof callback === 'function') callback({ status: 'error', message: err.message || String(err) });
       });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(result) {
-        if (result && result.status === 'success') {
-          gasSync._showSyncBadge('Jadwal tersimpan di Sheets', 'success');
-          showToast(`️ ${result.count || schedulesList.length} data jadwal tersinkron ke Google Sheets!`, 'success');
-        } else {
-          gasSync._showSyncBadge('Gagal simpan jadwal', 'warn');
-          showToast('Gagal sinkron jadwal ke Sheets: ' + (result ? result.message : ''), 'warning');
-        }
-        if (typeof callback === 'function') callback(result);
-      })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error sync jadwal', 'error');
-        showToast('GAS Error saat simpan jadwal: ' + err, 'danger');
-        if (typeof callback === 'function') callback({ status: 'error', message: String(err) });
-      })
-      .apiSaveUploadedSchedules(schedulesList, importMode);
   },
 
   deleteUnit: function(code) {
     if (!gasSync.autoSyncPerTransaction) return;
-    gasSync._showSyncBadge('⏳ Menghapus unit di Google Sheets...', 'loading');
-
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('delete_unit', { code: code }, function(res) {
-        gasSync._showSyncBadge('Unit dihapus dari Google Sheets', 'success');
-        showToast(`️ Unit DT ${code} berhasil dihapus dari Google Sheets!`, 'success');
-      }, function(errMsg) {
-        gasSync._showSyncBadge('Error sync', 'error');
-        showToast('GAS Error saat hapus unit: ' + errMsg, 'danger');
+    gasSync._showSyncBadge('⏳ Menghapus unit di Supabase...', 'loading');
+    window.VoltSupabase.deleteUnit(code)
+      .then(function() {
+        gasSync._showSyncBadge('Unit dihapus dari Supabase', 'success');
+        gasSync._mirrorToSheetsSilent('delete_unit', { code: code });
+      })
+      .catch(function(err) {
+        gasSync._showSyncBadge('Error hapus unit', 'error');
+        console.warn('Supabase deleteUnit notice:', err);
       });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(res) {
-        if (res && res.status === 'success') {
-          gasSync._showSyncBadge('Unit dihapus dari Google Sheets', 'success');
-          showToast(`️ Unit DT ${code} berhasil dihapus dari Google Sheets!`, 'success');
-        } else {
-          gasSync._showSyncBadge('Gagal hapus di Sheets', 'warn');
-          showToast(`️  Gagal hapus unit di Sheets: ${(res ? res.message : '')}`, 'warning');
-        }
-      })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error sync', 'error');
-        showToast('GAS Error saat hapus unit: ' + err, 'danger');
-      })
-      .apiDeleteUnit(code);
   },
 
   addUnit: function(code) {
     if (!gasSync.autoSyncPerTransaction) return;
-    gasSync._showSyncBadge('⏳ Menambah unit ke Google Sheets...', 'loading');
-
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('add_unit', { code: code }, function(res) {
-        gasSync._showSyncBadge('Unit tersimpan di Google Sheets', 'success');
-        showToast(`️ Unit DT ${code} tersinkron ke Google Sheets!`, 'success');
-      }, function(errMsg) {
-        showToast('GAS Error saat tambah unit: ' + errMsg, 'danger');
+    const rawCode = (typeof code === 'object' && code !== null) ? code.code : code;
+    gasSync._showSyncBadge('⏳ Menyimpan unit ke Supabase...', 'loading');
+    window.VoltSupabase.addUnit(code)
+      .then(function() {
+        gasSync._showSyncBadge('Unit tersimpan di Supabase', 'success');
+        gasSync._mirrorToSheetsSilent('add_unit', { code: rawCode });
+      })
+      .catch(function(err) {
+        gasSync._showSyncBadge('Error simpan unit', 'error');
+        console.warn('Supabase addUnit notice:', err);
       });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(res) {
-        if (res && res.status === 'success') {
-          gasSync._showSyncBadge('Unit tersimpan di Google Sheets', 'success');
-          showToast(`️ Unit DT ${code} tersinkron ke Google Sheets!`, 'success');
-        } else {
-          gasSync._showSyncBadge('Gagal simpan di Sheets', 'warn');
-        }
-      })
-      .withFailureHandler(function(err) {
-        showToast('GAS Error saat tambah unit: ' + err, 'danger');
-      })
-      .apiAddUnit(code);
   },
 
   saveUser: function(user, callback) {
     if (!user || !user.nik) return;
-    gasSync._showSyncBadge('⏳ Menyimpan akun user ke Google Sheets...', 'loading');
-
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('save_user', { user: user }, function(res) {
-        gasSync._showSyncBadge('User tersimpan di Google Sheets', 'success');
-        showToast(`Akun ${user.name || user.nik} tersinkron ke Google Sheets!`, 'success');
+    gasSync._showSyncBadge('⏳ Menyimpan user ke Supabase...', 'loading');
+    window.VoltSupabase.saveUser(user)
+      .then(function(res) {
+        gasSync._showSyncBadge('User tersimpan di Supabase', 'success');
         if (typeof callback === 'function') callback(res);
-      }, function(errMsg) {
-        gasSync._showSyncBadge('Gagal simpan user ke Sheets', 'warn');
-        showToast('Error simpan user ke Sheets: ' + errMsg, 'danger');
-        if (typeof callback === 'function') callback({ status: 'error', message: errMsg });
+        gasSync._mirrorToSheetsSilent('save_user', { user: user });
+      })
+      .catch(function(err) {
+        gasSync._showSyncBadge('Gagal simpan user', 'warn');
+        if (typeof callback === 'function') callback({ status: 'error', message: err.message || String(err) });
       });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(res) {
-        if (res && res.status === 'success') {
-          gasSync._showSyncBadge('User tersimpan di Google Sheets', 'success');
-          showToast(`Akun ${user.name || user.nik} tersinkron ke Google Sheets!`, 'success');
-        } else {
-          gasSync._showSyncBadge('Gagal simpan user ke Sheets', 'warn');
-        }
-        if (typeof callback === 'function') callback(res);
-      })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error simpan user', 'error');
-        showToast('GAS Error saat simpan user: ' + err, 'danger');
-        if (typeof callback === 'function') callback({ status: 'error', message: String(err) });
-      })
-      .apiSaveUser(user);
   },
 
-  deleteUser: function(nik, callback) {
-    if (!nik) return;
-    gasSync._showSyncBadge('⏳ Menghapus akun user di Google Sheets...', 'loading');
-
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('delete_user', { nik: nik }, function(res) {
-        gasSync._showSyncBadge('User dihapus dari Google Sheets', 'success');
-        showToast(`Akun (${nik}) berhasil dihapus dari Google Sheets!`, 'info');
+  deleteUser: function(nikOrObj, callback) {
+    const cleanNik = (typeof nikOrObj === 'object' && nikOrObj !== null) ? nikOrObj.nik : nikOrObj;
+    if (!cleanNik) return;
+    gasSync._showSyncBadge('⏳ Menghapus user di Supabase...', 'loading');
+    window.VoltSupabase.deleteUser(cleanNik)
+      .then(function(res) {
+        gasSync._showSyncBadge('User dihapus dari Supabase', 'success');
         if (typeof callback === 'function') callback(res);
-      }, function(errMsg) {
-        gasSync._showSyncBadge('Gagal hapus user di Sheets', 'warn');
-        showToast('Error hapus user di Sheets: ' + errMsg, 'danger');
-        if (typeof callback === 'function') callback({ status: 'error', message: errMsg });
+        gasSync._mirrorToSheetsSilent('delete_user', { nik: cleanNik });
+      })
+      .catch(function(err) {
+        gasSync._showSyncBadge('Gagal hapus user', 'warn');
+        if (typeof callback === 'function') callback({ status: 'error', message: err.message || String(err) });
       });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(res) {
-        if (res && res.status === 'success') {
-          gasSync._showSyncBadge('User dihapus dari Google Sheets', 'success');
-          showToast(`Akun (${nik}) berhasil dihapus dari Google Sheets!`, 'info');
-        } else {
-          gasSync._showSyncBadge('Gagal hapus user di Sheets', 'warn');
-        }
-        if (typeof callback === 'function') callback(res);
-      })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error hapus user', 'error');
-        showToast('GAS Error saat hapus user: ' + err, 'danger');
-        if (typeof callback === 'function') callback({ status: 'error', message: String(err) });
-      })
-      .apiDeleteUser(nik);
   },
 
   syncAllUsers: function(usersList, callback) {
     if (!Array.isArray(usersList)) return;
-    gasSync._showSyncBadge('⏳ Menyinkronkan daftar pengguna ke Google Sheets...', 'loading');
-
-    if (!IS_GAS_ENV) {
-      gasSync._callGasApi('sync_all_users', { usersList: usersList }, function(res) {
-        gasSync._showSyncBadge('Pengguna tersinkron di Sheets', 'success');
-        showToast(`${usersList.length} akun pengguna tersinkron ke Google Sheets!`, 'success');
-        if (typeof callback === 'function') callback(res);
-      }, function(errMsg) {
+    gasSync._showSyncBadge('⏳ Menyinkronkan pengguna ke Supabase...', 'loading');
+    Promise.all(usersList.map(u => window.VoltSupabase.saveUser(u)))
+      .then(function() {
+        gasSync._showSyncBadge('Pengguna tersinkron di Supabase', 'success');
+        if (typeof callback === 'function') callback({ status: 'success', count: usersList.length });
+        gasSync._mirrorToSheetsSilent('sync_all_users', { usersList: usersList });
+      })
+      .catch(function(err) {
         gasSync._showSyncBadge('Gagal sync pengguna', 'warn');
-        if (typeof callback === 'function') callback({ status: 'error', message: errMsg });
+        if (typeof callback === 'function') callback({ status: 'error', message: err.message || String(err) });
       });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(res) {
-        gasSync._showSyncBadge('Pengguna tersinkron di Sheets', 'success');
-        showToast(`${usersList.length} akun pengguna tersinkron ke Google Sheets!`, 'success');
-        if (typeof callback === 'function') callback(res);
-      })
-      .withFailureHandler(function(err) {
-        gasSync._showSyncBadge('Error sync pengguna', 'error');
-        if (typeof callback === 'function') callback({ status: 'error', message: String(err) });
-      })
-      .apiSyncAllUsers(usersList);
   },
 
   validateLogin: function(nik, password, onResult) {
-    if (!IS_GAS_ENV) {
-      // Direct API validation on Netlify
-      gasSync._callGasApi('validate_login', { nik: nik, password: password }, function(result) {
-        if (typeof onResult === 'function') onResult(result);
-      }, function() {
-        // Fallback local password = NIK if API connection offline
-        if (typeof onResult === 'function') onResult(password === nik || password === '' ? 'ok' : 'wrong_password');
-      });
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(function(result) {
-        if (typeof onResult === 'function') onResult(result);
-      })
-      .withFailureHandler(function() {
-        if (typeof onResult === 'function') onResult({ status: 'error', message: 'GAS error' });
-      })
-      .apiValidateLogin(nik, password);
+    window.VoltSupabase.validateLogin(nik, password).then(function(result) {
+      if (result && result.offline) {
+        gasSync._callGasApi('validate_login', { nik: nik, password: password }, function(res) {
+          if (typeof onResult === 'function') onResult(res);
+        }, function() {
+          if (typeof onResult === 'function') onResult(password === nik || password === '' ? 'ok' : 'wrong_password');
+        });
+        return;
+      }
+      if (typeof onResult === 'function') onResult(result);
+    });
   },
 
   _showSyncBadge: function(msg, type) {
@@ -18578,7 +19097,7 @@ function initSplitCardLogin() {
 
   // Dedicated Login Action Handler
   let isSubmittingMainLogin = false;
-  function handleLoginAction(e) {
+  async function handleLoginAction(e) {
     if (e) {
       try { e.preventDefault(); } catch (err) {}
       try { e.stopPropagation(); } catch (err) {}
@@ -18606,18 +19125,12 @@ function initSplitCardLogin() {
       }
     }
 
-    if (!matched) {
-      showToast(`NIK "${rawNik}" tidak terdaftar dalam database!`, 'danger');
-      if (nikInput) nikInput.focus();
-      return;
-    }
-
     const selectedDate = (dateInput && dateInput.value) ? dateInput.value : new Date().toISOString().split('T')[0];
     const selectedLoc = (stationSelect && stationSelect.value) ? stationSelect.value : 'ROOM A1';
     const selectedShift = (shiftSelect && shiftSelect.value) ? shiftSelect.value : '1';
     const selectedCategory = (categorySelect && categorySelect.value) ? categorySelect.value : 'CHARGING SWAP';
 
-    // 6. WAJIB ISI PASSWORD & VERIFIKASI KECOCOKAN DENGAN DATABASE
+    // 6. WAJIB ISI PASSWORD & VERIFIKASI KECOCOKAN DENGAN DATABASE SUPABASE
     const enteredPassword = (pwdInput ? pwdInput.value : '').trim();
     if (!enteredPassword) {
       showToast('Silakan masukkan password akun Anda terlebih dahulu!', 'warning');
@@ -18625,11 +19138,51 @@ function initSplitCardLogin() {
       return;
     }
 
-    const isPasswordCorrect = (typeof window.verifyUserLoginPassword === 'function')
-      ? window.verifyUserLoginPassword(matched, enteredPassword)
-      : (enteredPassword === (matched.password || matched.nik));
+    const candidateNik = matched ? String(matched.nik).trim() : rawNik.replace(/\D/g, '');
+    let isPasswordCorrect = false;
+    isSubmittingMainLogin = true;
+
+    try {
+      if (typeof window.VoltSupabase === 'object' && typeof window.VoltSupabase.validateLogin === 'function') {
+        const sbRes = await window.VoltSupabase.validateLogin(candidateNik, enteredPassword);
+        if (sbRes && sbRes.status === 'success' && sbRes.user) {
+          matched = sbRes.user;
+          isPasswordCorrect = true;
+        } else if (sbRes && sbRes.status === 'error' && !sbRes.offline) {
+          isPasswordCorrect = false;
+          if (!matched && String(sbRes.message || '').toLowerCase().includes('tidak terdaftar')) {
+            isSubmittingMainLogin = false;
+            showToast(`NIK "${rawNik}" tidak terdaftar dalam database!`, 'danger');
+            if (nikInput) nikInput.focus();
+            return;
+          }
+        } else if (matched) {
+          isPasswordCorrect = (typeof window.verifyUserLoginPassword === 'function')
+            ? window.verifyUserLoginPassword(matched, enteredPassword)
+            : (enteredPassword === (matched.password || matched.nik));
+        }
+      } else if (matched) {
+        isPasswordCorrect = (typeof window.verifyUserLoginPassword === 'function')
+          ? window.verifyUserLoginPassword(matched, enteredPassword)
+          : (enteredPassword === (matched.password || matched.nik));
+      }
+    } catch (eAuth) {
+      if (matched) {
+        isPasswordCorrect = (typeof window.verifyUserLoginPassword === 'function')
+          ? window.verifyUserLoginPassword(matched, enteredPassword)
+          : (enteredPassword === (matched.password || matched.nik));
+      }
+    }
+
+    if (!matched) {
+      isSubmittingMainLogin = false;
+      showToast(`NIK "${rawNik}" tidak terdaftar dalam database!`, 'danger');
+      if (nikInput) nikInput.focus();
+      return;
+    }
 
     if (!isPasswordCorrect) {
+      isSubmittingMainLogin = false;
       showToast('Password yang Anda masukkan salah! Silakan periksa kembali password akun Anda.', 'danger');
       if (pwdInput) {
         pwdInput.style.borderColor = '#ef4444';
@@ -18643,6 +19196,7 @@ function initSplitCardLogin() {
       pwdInput.style.borderColor = '';
       pwdInput.style.boxShadow = '';
     }
+    isSubmittingMainLogin = false;
 
     const radSch = document.getElementById('optModeSchedule');
     const selectedScheduleMode = (radSch && radSch.checked) ? 'ON' : 'OFF';
@@ -18785,7 +19339,7 @@ window.triggerGlobalDataRefresh = function(triggerBtn) {
       });
   } else {
     if (typeof showToast === 'function') {
-      showToast('⏳ Menyinkronkan data terbaru dari Google Sheets...', 'info');
+      showToast('⏳ Menyinkronkan delta terbaru dari Supabase...', 'info');
     }
     const doneCallback = function(success) {
       setTimeout(() => {
@@ -18793,11 +19347,11 @@ window.triggerGlobalDataRefresh = function(triggerBtn) {
         if (sideIcon) sideIcon.classList.remove('refresh-spinning');
         if (success) {
           if (typeof showToast === 'function') {
-            showToast('Data aplikasi berhasil disegarkan dari Google Sheets!', 'success');
+            showToast('Data aplikasi disegarkan dari Supabase Cloud!', 'success');
           }
         } else {
           if (typeof showToast === 'function') {
-            showToast('Data disegarkan dari memori lokal.', 'warning');
+            showToast('Data disegarkan dari cache lokal.', 'warning');
           }
         }
       }, 400);
@@ -20448,8 +21002,8 @@ function initPopulasiUnitControls() {
 
       fleetUnits.unshift(newUnit);
       saveFleet();
-      if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
-        VoltFirebase.addUnit(newUnit);
+      if (typeof gasSync !== 'undefined' && typeof gasSync.addUnit === 'function') {
+        gasSync.addUnit(newUnit);
       }
       closeModal('modalAddUnit');
       showToast(`Unit DT ${cleanCode} berhasil ditambahkan ke populasi!`, 'success');
@@ -20478,9 +21032,9 @@ function initPopulasiUnitControls() {
         unit.note = document.getElementById('editUnitNote').value;
 
         saveFleet();
-        if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
-          if (cleanNewCode !== oldCode) VoltFirebase.deleteUnit(oldCode);
-          VoltFirebase.addUnit(unit);
+        if (typeof gasSync !== 'undefined') {
+          if (cleanNewCode !== oldCode && typeof gasSync.deleteUnit === 'function') gasSync.deleteUnit(oldCode);
+          if (typeof gasSync.addUnit === 'function') gasSync.addUnit(unit);
         }
         closeModal('modalEditUnit');
         showToast(`Data unit DT ${cleanNewCode} berhasil diperbarui!`, 'success');
@@ -20496,8 +21050,8 @@ function initPopulasiUnitControls() {
         const codeToDelete = deleteUnitTargetCode;
         fleetUnits = fleetUnits.filter(u => u.code !== codeToDelete);
         saveFleet();
-        if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
-          VoltFirebase.deleteUnit(codeToDelete);
+        if (typeof gasSync !== 'undefined' && typeof gasSync.deleteUnit === 'function') {
+          gasSync.deleteUnit(codeToDelete);
         }
         closeModal('modalDeleteUnit');
         showToast(`Unit DT ${codeToDelete} telah dihapus dari populasi.`, 'warning');
@@ -21815,7 +22369,7 @@ window.showSaveSuccessCelebration = function(txId, unitCode) {
       <h3 class="save-celebration-title">Transaksi Berhasil Disimpan!</h3>
       <div class="save-celebration-badge">DT ${unitCode} • ${txId}</div>
       <div class="save-celebration-sync">
-        <span class="dot pulse-green"></span> Tersinkronisasi ke Firebase Cloud Firestore
+        <span class="dot pulse-green"></span> Tersimpan di Supabase (Mirror Google Sheets)
       </div>
     </div>
   `;
@@ -30296,12 +30850,12 @@ function handleDbEditSwapSubmit(e) {
   };
 
   swapsData[idx] = updated;
-  if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
-    VoltFirebase.updateSwap(id, updated);
+  if (typeof gasSync !== 'undefined' && typeof gasSync.updateTransaction === 'function') {
+    gasSync.updateTransaction(updated);
   }
 
   closeModal('modalDbEditSwap');
-  showToast(`Transaksi ${id} berhasil dikoreksi & diperbarui!`, 'success');
+  showToast(`Transaksi ${id} berhasil dikoreksi di Supabase & Google Sheets!`, 'success');
 
   renderDbSwapsTable();
   if (typeof renderMainTable === 'function') renderMainTable();
@@ -30325,7 +30879,7 @@ window.confirmDeleteDbSwap = function(id) {
         gasSync.deleteTransaction(id, targetRec);
       }
 
-      showToast(`Transaksi ${id} berhasil dihapus dari Firebase & Google Sheets.`, 'success');
+      showToast(`Transaksi ${id} berhasil dihapus dari Supabase & Google Sheets.`, 'success');
       updateDbSummaryMetrics();
       renderDbSwapsTable();
       if (typeof renderMainTable === 'function') renderMainTable();
@@ -30691,11 +31245,11 @@ window.confirmDeleteDbUnit = function(code) {
         deleteFleetUnit(code);
       } else {
         fleetUnits = (fleetUnits || []).filter(u => String(u.code) !== String(code));
-        if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
-          VoltFirebase.deleteUnit(code);
+        if (typeof gasSync !== 'undefined' && typeof gasSync.deleteUnit === 'function') {
+          gasSync.deleteUnit(code);
         }
       }
-      showToast(`Unit DT ${code} berhasil dihapus dari Firebase.`, 'success');
+      showToast(`Unit DT ${code} berhasil dihapus dari Supabase & Google Sheets.`, 'success');
       updateDbSummaryMetrics();
       renderDbUnitsTable();
     }
@@ -30773,20 +31327,20 @@ function bindDbBackupEvents() {
     bUnitsExcel.addEventListener('click', exportUnitsExcel);
   }
 
-  // Target Storage Checkboxes (Google Sheets Terkunci Utama + Supabase Standby)
+  // Target Storage Checkboxes (Supabase Terkunci Utama + Google Sheets Mirror Kedua)
   const chkTargetSheets = document.getElementById('chkTargetGoogleSheets');
   const chkTargetFb = document.getElementById('chkTargetFirebase');
   const onTargetChange = () => {
-    if (chkTargetSheets) {
-      chkTargetSheets.checked = true;
-      chkTargetSheets.disabled = true;
+    if (chkTargetFb) {
+      chkTargetFb.checked = true;
+      chkTargetFb.disabled = true;
     }
-    const sbReady = chkTargetFb ? chkTargetFb.checked : false;
-    window.saveDbStorageConfig(true, sbReady);
-    if (sbReady) {
-      showToast('Supabase ditandai Siap Sync (Standby). Penyimpanan operasional tetap 100% di Google Sheets.', 'info');
+    const sheetsMirror = chkTargetSheets ? chkTargetSheets.checked : true;
+    window.saveDbStorageConfig(sheetsMirror, true);
+    if (sheetsMirror) {
+      showToast('Mode aktif: Supabase Utama + Mirror otomatis ke Google Sheets.', 'info');
     } else {
-      showToast('Target penyimpanan aktif: Google Sheets Utama (Supabase Standby).', 'info');
+      showToast('Mirror Google Sheets dijeda sementara. Database utama tetap Supabase.', 'warning');
     }
   };
 
@@ -31072,15 +31626,15 @@ async function backupAllDataToGoogleSheets() {
   const progressBar = document.getElementById('dbBackupProgressBar');
   const progressText = document.getElementById('dbBackupProgressText');
 
-  // Validasi & Simpan Target Database Aktif (Google Sheets tetap utama selama masa transisi)
+  // Validasi & Simpan Target Database Aktif (Supabase Utama + Mirror ke Google Sheets)
   const chkSheets = document.getElementById('chkTargetGoogleSheets');
   const chkFb = document.getElementById('chkTargetFirebase');
-  if (chkSheets) {
-    chkSheets.checked = true;
-    chkSheets.disabled = true;
+  if (chkFb) {
+    chkFb.checked = true;
+    chkFb.disabled = true;
   }
-  const targetSheets = true;
-  const targetFb = chkFb ? chkFb.checked : false;
+  const targetSheets = chkSheets ? chkSheets.checked : true;
+  const targetFb = true;
 
   // Terapkan dan simpan target storage seketika
   window.saveDbStorageConfig(targetSheets, targetFb);
@@ -31099,7 +31653,7 @@ async function backupAllDataToGoogleSheets() {
   if (progressBox) progressBox.style.display = 'block';
   setSyncStep(1);
   if (progressBar) progressBar.style.width = '20%';
-  if (progressText) progressText.textContent = 'Memeriksa & menyiapkan snapshot data operasional Google Sheets...';
+  if (progressText) progressText.textContent = 'Mengambil snapshot terbaru dari Supabase Utama untuk disalin ke Google Sheets...';
 
   // Step 2: Hitung preview data yang terpilih
   setSyncStep(2);
@@ -31204,14 +31758,14 @@ async function backupAllDataToGoogleSheets() {
 
   setSyncStep(3);
 
-  const targetNames = ['Google Sheets Master'];
-  if (targetFb) targetNames.push('Supabase Standby');
+  const targetNames = ['Supabase Utama', 'Google Sheets Mirror'];
   const targetStr = targetNames.join(' + ');
 
-  // Pengalihan tulis langsung Supabase masih dalam tahap persiapan aman; Google Sheets tetap menulis utama.
-  if (targetFb) {
-    if (progressBar) progressBar.style.width = '55%';
-    if (progressText) progressText.textContent = 'Supabase dalam mode Standby Backup — melanjutkan sinkronisasi Google Sheets Master...';
+  if (!targetSheets) {
+    showToast('Centang kotak Google Spreadsheet (Mirror) terlebih dahulu untuk menyinkronkan ke Sheets.', 'warning');
+    if (btn) btn.disabled = false;
+    if (progressBox) progressBox.style.display = 'none';
+    return;
   }
 
   // 2. Jalankan sinkronisasi ke Google Spreadsheet jika dipilih
@@ -31607,68 +32161,19 @@ function openDbConfirmModal(heading, message, onConfirm) {
 }
 
 // =============================================================================
-// 16. SUPABASE CLOUD STANDBY CONFIGURATION & CONNECTION TEST HANDLERS
+// 16. SUPABASE PRIMARY CONFIGURATION & CONNECTION TEST HANDLERS
 // =============================================================================
-
-const DEFAULT_SUPABASE_URL = 'https://oumcqmycofyxpcphrimi.supabase.co';
-const SUPABASE_CONFIG_STORAGE_KEY = 'voltswap_supabase_config';
-
-function normalizeSupabaseBaseUrl(rawUrl) {
-  let clean = String(rawUrl || '').trim();
-  if (!clean) return DEFAULT_SUPABASE_URL;
-  clean = clean.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '').replace(/\/+$/, '');
-  return clean || DEFAULT_SUPABASE_URL;
-}
-
-function getSavedSupabaseConfig() {
-  try {
-    const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(SUPABASE_CONFIG_STORAGE_KEY) : null;
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        url: normalizeSupabaseBaseUrl(parsed && parsed.url ? parsed.url : DEFAULT_SUPABASE_URL),
-        publishableKey: String((parsed && parsed.publishableKey) || '').trim()
-      };
-    }
-  } catch (e) {
-    console.warn('Gagal membaca konfigurasi Supabase:', e);
-  }
-  return { url: DEFAULT_SUPABASE_URL, publishableKey: '' };
-}
-
-function saveSupabaseConfig(cfg) {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    if (!cfg) {
-      localStorage.removeItem(SUPABASE_CONFIG_STORAGE_KEY);
-      return;
-    }
-    const payload = {
-      url: normalizeSupabaseBaseUrl(cfg.url),
-      publishableKey: String(cfg.publishableKey || '').trim()
-    };
-    localStorage.setItem(SUPABASE_CONFIG_STORAGE_KEY, JSON.stringify(payload));
-  } catch (e) {
-    console.warn('Gagal menyimpan konfigurasi Supabase:', e);
-  }
-}
-
-window.VoltSupabase = {
-  getConfig: getSavedSupabaseConfig,
-  saveConfig: saveSupabaseConfig,
-  normalizeUrl: normalizeSupabaseBaseUrl
-};
 
 window.openFirebaseConfigModal = function openFirebaseConfigModal() {
   const modal = document.getElementById('modalFirebaseConfig');
   if (!modal) return;
 
-  const cfg = getSavedSupabaseConfig();
+  const cfg = window.VoltSupabase.getConfig();
   const elUrl = document.getElementById('sbProjectUrl');
   const elKey = document.getElementById('sbPublishableKey');
   const statusBox = document.getElementById('modalFbTestStatus');
 
-  if (elUrl) elUrl.value = cfg.url || DEFAULT_SUPABASE_URL;
+  if (elUrl) elUrl.value = cfg.url || 'https://oumcqmycofyxpcphrimi.supabase.co';
   if (elKey) elKey.value = cfg.publishableKey || '';
   if (statusBox) {
     statusBox.style.display = 'none';
@@ -31698,9 +32203,9 @@ function initFirebaseUIHandlers() {
         return;
       }
 
-      const url = normalizeSupabaseBaseUrl(rawUrl);
-      saveSupabaseConfig({ url, publishableKey });
-      showToast('Pengaturan koneksi Supabase Standby disimpan! Google Sheets tetap sebagai database utama.', 'success');
+      const url = window.VoltSupabase.normalizeUrl(rawUrl);
+      window.VoltSupabase.saveConfig({ url, publishableKey });
+      showToast('Konfigurasi Supabase Utama disimpan!', 'success');
       updateFirebaseBannerStatus();
       closeModal('modalFirebaseConfig');
     });
@@ -31709,16 +32214,17 @@ function initFirebaseUIHandlers() {
   if (btnReset && !btnReset.dataset.bound) {
     btnReset.dataset.bound = 'true';
     btnReset.addEventListener('click', () => {
-      if (confirm('Hapus pengaturan Publishable Key Supabase dari browser ini? Data operasional Google Sheets tetap aman.')) {
-        saveSupabaseConfig(null);
+      if (confirm('Kembalikan pengaturan Publishable Key Supabase ke pengaturan default proyek?')) {
+        window.VoltSupabase.saveConfig(null);
+        const cfg = window.VoltSupabase.getConfig();
         const elUrl = document.getElementById('sbProjectUrl');
         const elKey = document.getElementById('sbPublishableKey');
         const statusBox = document.getElementById('modalFbTestStatus');
-        if (elUrl) elUrl.value = DEFAULT_SUPABASE_URL;
-        if (elKey) elKey.value = '';
+        if (elUrl) elUrl.value = cfg.url;
+        if (elKey) elKey.value = cfg.publishableKey;
         if (statusBox) statusBox.style.display = 'none';
         closeModal('modalFirebaseConfig');
-        showToast('Kredensial Supabase pada browser direset ke standby default.', 'info');
+        showToast('Kredensial Supabase dikembalikan ke konfigurasi bawaan.', 'info');
         updateFirebaseBannerStatus();
       }
     });
@@ -31731,8 +32237,8 @@ function initFirebaseUIHandlers() {
  * Uji Koneksi langsung ke Supabase Auth/Health (/auth/v1/health) menggunakan header apikey Publishable
  */
 async function testFirebaseConnection(customConfig) {
-  const cfg = customConfig || getSavedSupabaseConfig();
-  const baseUrl = normalizeSupabaseBaseUrl(cfg && cfg.url);
+  const cfg = customConfig || window.VoltSupabase.getConfig();
+  const baseUrl = window.VoltSupabase.normalizeUrl(cfg && cfg.url);
   const publishableKey = String((cfg && cfg.publishableKey) || '').trim();
 
   if (!baseUrl || !/^https:\/\//i.test(baseUrl)) {
@@ -31754,7 +32260,7 @@ async function testFirebaseConnection(customConfig) {
       }
     });
     if (res.ok) {
-      return { ok: true, message: `Terhubung ke Supabase API (${baseUrl.replace(/^https?:\/\//i, '')}) • RLS Aman` };
+      return { ok: true, message: `Terhubung ke Supabase Utama (${baseUrl.replace(/^https?:\/\//i, '')}) • RLS Aman` };
     } else {
       const data = await res.json().catch(() => ({}));
       const msg = (data && data.message) ? data.message : `HTTP ${res.status}: ${res.statusText}`;
@@ -31766,7 +32272,7 @@ async function testFirebaseConnection(customConfig) {
 }
 
 window.handleTestFirebaseConnection = async function() {
-  const cfg = getSavedSupabaseConfig();
+  const cfg = window.VoltSupabase.getConfig();
   if (!cfg.publishableKey) {
     showToast('Masukkan Publishable Key (sb_publishable_...) di Pengaturan Supabase untuk uji ping live.', 'info');
     openFirebaseConfigModal();
@@ -31790,13 +32296,13 @@ window.handleTestFirebaseConnection = async function() {
 
   if (result.ok) {
     showToast(`${result.message}`, 'success');
-    if (syncEl) syncEl.innerHTML = `<span style="color: #059669; font-weight: 700;">Terhubung • Ping OK (${timeStr})</span>`;
+    if (syncEl) syncEl.innerHTML = `<span style="color: #059669; font-weight: 700;">Utama Aktif • Ping OK (${timeStr})</span>`;
     if (pingEl) pingEl.innerHTML = `<span style="color: #059669; font-weight: 700;">Responsif (${timeStr})</span>`;
     const pill = document.getElementById('fbHubStatusPill');
     const pillText = document.getElementById('fbHubStatusText');
     if (pill) {
       pill.className = 'fb-hub-status-pill connected';
-      if (pillText) pillText.textContent = 'Standby • Terhubung';
+      if (pillText) pillText.textContent = 'Utama • Terhubung';
     }
   } else {
     showToast(`${result.message}`, 'danger');
@@ -31853,14 +32359,19 @@ window.handleModalTestFirebaseConnection = async function() {
   }
 };
 
-window.safeResetOperationalData = function() {
+window.safeResetOperationalData = async function() {
   const confirmed = confirm(
     'PERINGATAN PEMELIHARAAN SISTEM:\n\n' +
-    'Tindakan ini hanya mengosongkan memori sementara di browser ini untuk keperluan refresh/troubleshooting.\n' +
-    'Data operasional utama Anda di Google Spreadsheet Master & backup Supabase TETAP AMAN dan tidak akan terhapus.\n\n' +
-    'Lanjutkan mengosongkan tampilan?'
+    'Tindakan ini hanya membersihkan cache sementara (IndexedDB & memori browser) untuk memuat ulang data bersih dari server.\n' +
+    'Data operasional Anda di Supabase Utama & Google Sheets Mirror TETAP AMAN dan tidak akan terhapus.\n\n' +
+    'Lanjutkan membersihkan cache lokal?'
   );
   if (confirmed) {
+    try {
+      if (window.VoltSupabase && typeof window.VoltSupabase.clearLocalCache === 'function') {
+        await window.VoltSupabase.clearLocalCache();
+      }
+    } catch (e) {}
     if (typeof window.resetAllOperationalData === 'function') {
       window.resetAllOperationalData();
     }
@@ -31868,7 +32379,7 @@ window.safeResetOperationalData = function() {
 };
 
 function updateFirebaseBannerStatus() {
-  const cfg = getSavedSupabaseConfig();
+  const cfg = window.VoltSupabase.getConfig();
   const hasKey = Boolean(cfg && cfg.publishableKey);
   const pill = document.getElementById('fbHubStatusPill');
   const pillText = document.getElementById('fbHubStatusText');
@@ -31888,39 +32399,45 @@ function updateFirebaseBannerStatus() {
 
   if (pill) {
     pill.className = 'fb-hub-status-pill connected';
-    if (pillText) pillText.textContent = hasKey ? 'Standby • Key Terpasang' : 'Standby • Backup Siap';
+    if (pillText) pillText.textContent = hasKey ? 'Utama • Aktif' : 'Butuh Key';
   }
   if (subText) {
-    subText.textContent = hasKey
-      ? 'Mirror 6 sheet siap diuji via Publishable Key. Google Sheets tetap utama.'
-      : 'Mirror 6 sheet lengkap (DATA INPUT, SCEDHULE, DATA PROBLEM, dll). Google Sheets tetap utama.';
+    subText.textContent = 'Database utama operasional seluruh stasiun swap (muat cepat via delta cache).';
   }
   if (projEl) projEl.textContent = shortHost;
-  if (authEl) authEl.textContent = hasKey ? 'Key Configured' : 'Standby';
+  if (authEl) authEl.textContent = hasKey ? 'Key Aktif' : 'Menunggu Key';
   if (syncEl) {
     syncEl.innerHTML = hasKey
-      ? '<span style="color:#059669;font-weight:700;">Mirror Siap Uji</span>'
-      : '<span style="color:#059669;font-weight:700;">Mirror Standby</span>';
+      ? '<span style="color:#059669;font-weight:700;">Utama Aktif (6 Tabel)</span>'
+      : '<span style="color:#dc2626;font-weight:700;">Key Belum Terpasang</span>';
   }
-  if (pingEl && (pingEl.textContent === '-' || pingEl.textContent === 'Offline')) {
-    pingEl.textContent = hasKey ? 'Siap Diuji' : 'Standby';
+  if (pingEl && (pingEl.textContent === '-' || pingEl.textContent === 'Offline' || pingEl.textContent === 'Standby' || pingEl.textContent === 'Siap Diuji')) {
+    pingEl.textContent = hasKey ? 'Terhubung' : 'Offline';
   }
   if (topBadge) {
     topBadge.style.display = 'inline-flex';
     topBadge.className = 'firestore-top-badge connected';
-    topBadge.innerHTML = '<span class="dot pulse-green"></span> Sheets Utama • Supabase Standby';
+    topBadge.innerHTML = '<span class="dot pulse-green"></span> Supabase Utama • Sheets Mirror';
   }
 
   if (legacyBanner && legacyTitle) {
     legacyBanner.style.background = '#f0fdf4';
     legacyTitle.style.color = '#15803d';
-    legacyTitle.innerHTML = `Google Sheets Utama • Supabase Cloud Standby (<strong>${shortHost}</strong>)`;
-    if (legacySub) legacySub.textContent = 'Operasional lapangan tetap menggunakan Google Sheets tanpa gangguan.';
+    legacyTitle.innerHTML = `Supabase Cloud Utama • Google Sheets Auto-Mirror (<strong>${shortHost}</strong>)`;
+    if (legacySub) legacySub.textContent = 'Reload cepat via Supabase; Google Sheets tersalin diam-diam di belakang layar.';
   }
 
   if (typeof window.updateDbStorageUI === 'function') {
     window.updateDbStorageUI();
   }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    if (typeof gasSync !== 'undefined' && typeof gasSync._flushMirrorQueue === 'function') {
+      gasSync._flushMirrorQueue();
+    }
+  });
 }
 
 async function triggerFirebaseMigration() {
@@ -32265,7 +32782,7 @@ if (typeof window.updateDbStorageUI === 'function') {
   // PWA Service Worker Registration & Instant Auto-Update
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=84')
+      navigator.serviceWorker.register('./sw.js?v=85')
         .then(function(reg) {
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
           // Paksa periksa update setiap kali aplikasi dibuka

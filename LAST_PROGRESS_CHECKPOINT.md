@@ -1,4 +1,28 @@
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 20:03 WITA  
+**Status Sesi:** SUKSES DIEKSEKUSI (Build v85.0) - Supabase Resmi Jadi Database Utama (`VoltSupabase` + IndexedDB Delta Cache) & Mirror Diam-Diam Otomatis ke Google Sheets (`Code.gs` + Retry Queue).
+
+---
+
+### 🌟 Progres Build v85.0 (Cutover Supabase Utama + Mirror Diam-Diam Google Sheets):
+1. **Keamanan & Infrastruktur Supabase (`scratch/supabase_primary_setup.sql`):**
+   - Menambahkan kolom `updated_at` + trigger & indeks di 6 tabel, tabel `SYNC_TOMBSTONES` (pelacak hapus baris untuk cache delta), dan `APP_CONFIG`.
+   - RLS aktif penuh; tabel `USER` tetap tertutup dari pembacaan langsung `anon` agar `PASSWORD` tidak bocor. Login & manajemen user melewati RPC `SECURITY DEFINER`: `rpc_get_users_public()`, `rpc_validate_login()`, `rpc_save_user()`, `rpc_delete_user()`.
+   - Penulisan transaksi baru memakai `rpc_insert_swap()` dengan `pg_advisory_xact_lock(77001)` agar alokasi `NO_BARIS` dan `DA01/CHG/YYYY/SWAP/XXXX` atomik tanpa bentrok antar perangkat; jadwal memakai `rpc_append_schedules()` / `rpc_replace_schedules()`.
+2. **Engine Cepat Frontend (`VoltSupabase` + IndexedDB Delta Cache di [index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html)):**
+   - Saat aplikasi dibuka/di-refresh: data langsung muncul instan dari **IndexedDB (`voltswap_supabase_cache_v1`)** lalu hanya menarik delta (`updated_at > lastUpdatedAt` + `SYNC_TOMBSTONES`) tanpa mengunduh ulang `13.225` baris setiap kali refresh (`hasChanges: false` saat tidak ada perubahan).
+   - Login portal memverifikasi password langsung lewat `rpc_validate_login` Supabase.
+   - Seluruh operasi CRUD (`swaps`, `problems`, `schedules`, `units`, `users`) langsung menulis ke Supabase terlebih dahulu, lalu menjalankan `_mirrorToSheetsSilent()` ke Google Sheets secara asinkron di belakang layar dengan antrean retry `voltswap_sheets_mirror_queue`.
+3. **Pengaman Konsistensi ID & Baris di Backend ([Code.gs](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/Code.gs)):**
+   - `apiSaveSwapTransaction` mempertahankan persis `TRANSACTION ID` resmi dari Supabase saat `_syncSource === 'supabase'` serta otomatis melewati duplikat retry.
+   - `apiUpdateTransaction` dan `apiDeleteTransaction` memprioritaskan pencocokan persis via `_noBaris` / `_sheetRow`.
+4. **Bumping Versi & Verifikasi Live:**
+   - `APP_BUILD_ID = '2026.12.12.v85'`, `./sw.js?v=85`, `CACHE_NAME = 'charging-ev-v85'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
+   - Lolos `node scratch/validate_scripts.js` (`16` block), uji live cold load (`13.225` `DATA INPUT`, `4.737` `SCEDHULE`, `110` `DATA PROBLEM`, `60` `POPULASI UNIT`, `20` `USER`), dan uji delta reload (`fastHydrated: true`, `hasChanges: false`).
+
+---
+
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 12 Desember 2026, Pukul 19:08 WITA  
 **Status Sesi:** SUKSES DIEKSEKUSI (Build v84.0) - Penyeragaman Label Tombol & Nama Tab Sheet Ekspor Excel (`.xlsx`) persis Nama Sheet Google Sheets & Supabase (`DATA INPUT`, `DATA PROBLEM`, `SCEDHULE`, `POPULASI UNIT`, `USER`).
 
