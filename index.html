@@ -3,7 +3,7 @@
 <head>
   <script>
     (function() {
-      var APP_BUILD_ID = '2026.12.12.v83';
+      var APP_BUILD_ID = '2026.12.12.v84';
       try {
         var lastBuild = localStorage.getItem('ppa_ev_app_build');
         if (lastBuild !== APP_BUILD_ID) {
@@ -13325,11 +13325,11 @@ html, body {
                     <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Unduh Master Excel (All-in-One)
                   </button>
                   <div class="db-csv-buttons-flex" style="margin-top:10px;">
-                    <button type="button" class="btn-db-csv-chip" id="btnDbExportUsersExcel">Users</button>
-                    <button type="button" class="btn-db-csv-chip" id="btnDbExportSwapsExcel">Swaps</button>
-                    <button type="button" class="btn-db-csv-chip" id="btnDbExportProblemsExcel">Problems</button>
-                    <button type="button" class="btn-db-csv-chip" id="btnDbExportSchedulesExcel">Jadwal</button>
-                    <button type="button" class="btn-db-csv-chip" id="btnDbExportUnitsExcel">Armada</button>
+                    <button type="button" class="btn-db-csv-chip" id="btnDbExportSwapsExcel">DATA INPUT</button>
+                    <button type="button" class="btn-db-csv-chip" id="btnDbExportProblemsExcel">DATA PROBLEM</button>
+                    <button type="button" class="btn-db-csv-chip" id="btnDbExportSchedulesExcel">SCEDHULE</button>
+                    <button type="button" class="btn-db-csv-chip" id="btnDbExportUnitsExcel">POPULASI UNIT</button>
+                    <button type="button" class="btn-db-csv-chip" id="btnDbExportUsersExcel">USER</button>
                   </div>
                 </div>
               </div>
@@ -13390,7 +13390,7 @@ html, body {
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Arsitektur Database</div>
-                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v83.0 • Google Sheets (Utama) + Supabase Cloud</div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v84.0 • Google Sheets (Utama) + Supabase Cloud</div>
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Lisensi</div>
@@ -31263,19 +31263,7 @@ function exportAllToExcelMultiSheet() {
   }
   const wb = XLSX.utils.book_new();
 
-  // 1. Sheet USERS
-  const users = (typeof window.getAppUsers === 'function') ? window.getAppUsers() : OPERATOR_USERS;
-  const userRows = [
-    ['NO', 'NIK', 'NAMA LENGKAP', 'JABATAN', 'ROLE', 'PASSWORD LOGIN', 'DEPARTEMEN']
-  ];
-  users.forEach((u, i) => {
-    userRows.push([i + 1, u.nik, u.name, u.title || '', u.role, u.password || u.nik, u.dept || 'Charging Operations']);
-  });
-  const wsUsers = XLSX.utils.aoa_to_sheet(userRows);
-  wsUsers['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 26 }, { wch: 22 }, { wch: 14 }, { wch: 16 }, { wch: 24 }];
-  XLSX.utils.book_append_sheet(wb, wsUsers, 'USERS');
-
-  // 2. Sheet DATA INPUT (20 Kolom Standar Master Database)
+  // 1. Sheet DATA INPUT (20 Kolom Standar Master Database)
   const swapRows = [DB_INPUT_HEADERS];
   (swapsData || []).forEach(s => {
     swapRows.push(mapSwapToDbInputRow(s));
@@ -31286,7 +31274,7 @@ function exportAllToExcelMultiSheet() {
   wsSwaps['!views'] = [{ state: 'frozen', ySplit: 1 }];
   XLSX.utils.book_append_sheet(wb, wsSwaps, 'DATA INPUT');
 
-  // 3. Sheet PROBLEM_LOG
+  // 2. Sheet DATA PROBLEM
   const probRows = [
     ['NO', 'PROBLEM ID', 'DATE', 'SHIFT', 'KODE UNIT', 'PROBLEM DESCRIPTION', 'TIME OPEN', 'TIME CLOSE', 'DURATION']
   ];
@@ -31298,9 +31286,9 @@ function exportAllToExcelMultiSheet() {
   });
   const wsProblems = XLSX.utils.aoa_to_sheet(probRows);
   wsProblems['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 12 }, { wch: 8 }, { wch: 12 }, { wch: 35 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
-  XLSX.utils.book_append_sheet(wb, wsProblems, 'PROBLEM_LOG');
+  XLSX.utils.book_append_sheet(wb, wsProblems, 'DATA PROBLEM');
 
-  // 4. Sheet SCHEDULES
+  // 3. Sheet SCEDHULE
   const schRows = [
     ['NO', 'TANGGAL', 'SHIFT', 'KODE UNIT DT', 'TARGET JAM (TIME SCH)']
   ];
@@ -31309,9 +31297,9 @@ function exportAllToExcelMultiSheet() {
   });
   const wsSchedules = XLSX.utils.aoa_to_sheet(schRows);
   wsSchedules['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 10 }, { wch: 16 }, { wch: 22 }];
-  XLSX.utils.book_append_sheet(wb, wsSchedules, 'SCHEDULES');
+  XLSX.utils.book_append_sheet(wb, wsSchedules, 'SCEDHULE');
 
-  // 5. Sheet POPULASI_UNIT
+  // 4. Sheet POPULASI UNIT
   const unitRows = [
     ['NO', 'KODE UNIT DT', 'MODEL / TIPE', 'STATUS ARMADA', 'CATATAN']
   ];
@@ -31320,7 +31308,19 @@ function exportAllToExcelMultiSheet() {
   });
   const wsUnits = XLSX.utils.aoa_to_sheet(unitRows);
   wsUnits['!cols'] = [{ wch: 6 }, { wch: 16 }, { wch: 24 }, { wch: 16 }, { wch: 28 }];
-  XLSX.utils.book_append_sheet(wb, wsUnits, 'POPULASI_UNIT');
+  XLSX.utils.book_append_sheet(wb, wsUnits, 'POPULASI UNIT');
+
+  // 5. Sheet USER
+  const users = (typeof window.getAppUsers === 'function') ? window.getAppUsers() : OPERATOR_USERS;
+  const userRows = [
+    ['NO', 'NIK', 'NAMA LENGKAP', 'JABATAN', 'ROLE', 'PASSWORD LOGIN', 'DEPARTEMEN']
+  ];
+  users.forEach((u, i) => {
+    userRows.push([i + 1, u.nik, u.name, u.title || '', u.role, u.password || u.nik, u.dept || 'Charging Operations']);
+  });
+  const wsUsers = XLSX.utils.aoa_to_sheet(userRows);
+  wsUsers['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 26 }, { wch: 22 }, { wch: 14 }, { wch: 16 }, { wch: 24 }];
+  XLSX.utils.book_append_sheet(wb, wsUsers, 'USER');
 
   const now = new Date();
   const dateStr = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
@@ -31339,16 +31339,16 @@ function exportUsersExcel() {
   users.forEach((u, i) => rows.push([i + 1, u.nik, u.name, u.title || '', u.role, u.password || u.nik, u.dept || 'Charging Operations']));
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 26 }, { wch: 22 }, { wch: 14 }, { wch: 16 }, { wch: 24 }];
-  XLSX.utils.book_append_sheet(wb, ws, 'USERS');
-  XLSX.writeFile(wb, 'voltswap_users.xlsx');
-  showToast('Excel Pengguna (.xlsx) berhasil diunduh!', 'success');
+  XLSX.utils.book_append_sheet(wb, ws, 'USER');
+  XLSX.writeFile(wb, 'voltswap_USER.xlsx');
+  showToast('Excel USER (.xlsx) berhasil diunduh!', 'success');
 }
 
 function exportSwapsExcel() {
   if (typeof XLSX === 'undefined') return exportSwapsCSV();
   const list = swapsData || [];
   const todayStr = new Date().toISOString().slice(0, 10);
-  executeExportDataInputExcel(list, `voltswap_transactions_DATA_INPUT_${todayStr}.xlsx`);
+  executeExportDataInputExcel(list, `voltswap_DATA_INPUT_${todayStr}.xlsx`);
 }
 
 function exportProblemsExcel() {
@@ -31360,9 +31360,9 @@ function exportProblemsExcel() {
   });
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 12 }, { wch: 8 }, { wch: 12 }, { wch: 35 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
-  XLSX.utils.book_append_sheet(wb, ws, 'PROBLEM_LOG');
-  XLSX.writeFile(wb, 'voltswap_problems.xlsx');
-  showToast('Excel Log Masalah (.xlsx) berhasil diunduh!', 'success');
+  XLSX.utils.book_append_sheet(wb, ws, 'DATA PROBLEM');
+  XLSX.writeFile(wb, 'voltswap_DATA_PROBLEM.xlsx');
+  showToast('Excel DATA PROBLEM (.xlsx) berhasil diunduh!', 'success');
 }
 
 function exportSchedulesExcel() {
@@ -31374,9 +31374,9 @@ function exportSchedulesExcel() {
   });
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [{ wch: 6 }, { wch: 14 }, { wch: 10 }, { wch: 16 }, { wch: 22 }];
-  XLSX.utils.book_append_sheet(wb, ws, 'SCHEDULES');
-  XLSX.writeFile(wb, 'voltswap_schedules.xlsx');
-  showToast('Excel Jadwal (.xlsx) berhasil diunduh!', 'success');
+  XLSX.utils.book_append_sheet(wb, ws, 'SCEDHULE');
+  XLSX.writeFile(wb, 'voltswap_SCEDHULE.xlsx');
+  showToast('Excel SCEDHULE (.xlsx) berhasil diunduh!', 'success');
 }
 
 function exportUnitsExcel() {
@@ -31388,9 +31388,9 @@ function exportUnitsExcel() {
   });
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [{ wch: 6 }, { wch: 16 }, { wch: 24 }, { wch: 16 }, { wch: 28 }];
-  XLSX.utils.book_append_sheet(wb, ws, 'POPULASI_UNIT');
-  XLSX.writeFile(wb, 'voltswap_units.xlsx');
-  showToast('Excel Populasi DT (.xlsx) berhasil diunduh!', 'success');
+  XLSX.utils.book_append_sheet(wb, ws, 'POPULASI UNIT');
+  XLSX.writeFile(wb, 'voltswap_POPULASI_UNIT.xlsx');
+  showToast('Excel POPULASI UNIT (.xlsx) berhasil diunduh!', 'success');
 }
 
 // Full Database JSON Export
@@ -32265,7 +32265,7 @@ if (typeof window.updateDbStorageUI === 'function') {
   // PWA Service Worker Registration & Instant Auto-Update
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=83')
+      navigator.serviceWorker.register('./sw.js?v=84')
         .then(function(reg) {
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
           // Paksa periksa update setiap kali aplikasi dibuka

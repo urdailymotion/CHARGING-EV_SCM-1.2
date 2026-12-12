@@ -1,4 +1,17 @@
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 19:08 WITA  
+**Status Sesi:** SUKSES DIEKSEKUSI (Build v84.0) - Penyeragaman Label Tombol & Nama Tab Sheet Ekspor Excel (`.xlsx`) persis Nama Sheet Google Sheets & Supabase (`DATA INPUT`, `DATA PROBLEM`, `SCEDHULE`, `POPULASI UNIT`, `USER`).
+
+---
+
+### 🌟 Progres Build v84.0 (Penyeragaman Nama Sheet Ekspor Excel):
+- Menyamakan 5 tombol **Ekspor Excel (.xlsx)** (`#btnDbExportSwapsExcel`, `#btnDbExportProblemsExcel`, `#btnDbExportSchedulesExcel`, `#btnDbExportUnitsExcel`, `#btnDbExportUsersExcel`) menjadi `DATA INPUT`, `DATA PROBLEM`, `SCEDHULE`, `POPULASI UNIT`, dan `USER` di [index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html).
+- Menyamakan nama tab sheet di `exportAllToExcelMultiSheet()` serta ekspor tunggal (`exportUsersExcel`, `exportSwapsExcel`, `exportProblemsExcel`, `exportSchedulesExcel`, `exportUnitsExcel`) agar persis `DATA INPUT`, `DATA PROBLEM`, `SCEDHULE`, `POPULASI UNIT`, dan `USER`.
+- Bump versi ke `APP_BUILD_ID = '2026.12.12.v84'`, `./sw.js?v=84`, dan `CACHE_NAME = 'charging-ev-v84'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
+
+---
+
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 12 Desember 2026, Pukul 18:48 WITA  
 **Status Sesi:** SUKSES DIEKSEKUSI (Build v83.0) - Fix Endpoint Ping Koneksi Supabase (`GET /auth/v1/health`) agar kompatibel dengan `sb_publishable_...` saat OpenAPI root `/rest/v1/` meminta secret key.
 
