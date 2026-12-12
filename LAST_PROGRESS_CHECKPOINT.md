@@ -1,4 +1,16 @@
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 18:48 WITA  
+**Status Sesi:** SUKSES DIEKSEKUSI (Build v83.0) - Fix Endpoint Ping Koneksi Supabase (`GET /auth/v1/health`) agar kompatibel dengan `sb_publishable_...` saat OpenAPI root `/rest/v1/` meminta secret key.
+
+---
+
+### 🌟 Progres Build v83.0 (Fix Supabase Publishable Key Connection Ping):
+- Mengubah endpoint `testFirebaseConnection()` di [index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html) dari `/rest/v1/` menjadi `/auth/v1/health` (dengan header `apikey: <publishableKey>`), karena Supabase Data API menolak `sb_publishable_` pada root OpenAPI `/rest/v1/` (`401 Secret API key required`), sementara `/auth/v1/health` memvalidasi `sb_publishable_` dengan status `200` tanpa melonggarkan RLS tabel.
+- Bump versi ke `APP_BUILD_ID = '2026.12.12.v83'`, `./sw.js?v=83`, dan `CACHE_NAME = 'charging-ev-v83'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
+
+---
+
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 12 Desember 2026, Pukul 18:30 WITA  
 **Status Sesi:** SUKSES DIEKSEKUSI (Build v82.0) - Redesign Pengaturan Database Manager: Google Sheets (Utama Terkunci) + Supabase PostgreSQL (Standby Ready), Plan B Operator, & Penghentian Background Polling Firebase.
 

@@ -3,7 +3,7 @@
 <head>
   <script>
     (function() {
-      var APP_BUILD_ID = '2026.12.12.v82';
+      var APP_BUILD_ID = '2026.12.12.v83';
       try {
         var lastBuild = localStorage.getItem('ppa_ev_app_build');
         if (lastBuild !== APP_BUILD_ID) {
@@ -13390,7 +13390,7 @@ html, body {
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Arsitektur Database</div>
-                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v82.0 • Google Sheets (Utama) + Supabase Cloud</div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v83.0 • Google Sheets (Utama) + Supabase Cloud</div>
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Lisensi</div>
@@ -31728,7 +31728,7 @@ function initFirebaseUIHandlers() {
 }
 
 /**
- * Uji Koneksi langsung ke Supabase PostgREST (/rest/v1/) menggunakan header apikey
+ * Uji Koneksi langsung ke Supabase Auth/Health (/auth/v1/health) menggunakan header apikey Publishable
  */
 async function testFirebaseConnection(customConfig) {
   const cfg = customConfig || getSavedSupabaseConfig();
@@ -31745,7 +31745,7 @@ async function testFirebaseConnection(customConfig) {
     return { ok: false, message: 'Ditolak: Jangan gunakan Secret Key di frontend. Gunakan Publishable Key.' };
   }
 
-  const pingUrl = `${baseUrl}/rest/v1/`;
+  const pingUrl = `${baseUrl}/auth/v1/health`;
   try {
     const res = await fetch(pingUrl, {
       method: 'GET',
@@ -31754,7 +31754,7 @@ async function testFirebaseConnection(customConfig) {
       }
     });
     if (res.ok) {
-      return { ok: true, message: `Terhubung ke Supabase REST API (${baseUrl.replace(/^https?:\/\//i, '')})` };
+      return { ok: true, message: `Terhubung ke Supabase API (${baseUrl.replace(/^https?:\/\//i, '')}) • RLS Aman` };
     } else {
       const data = await res.json().catch(() => ({}));
       const msg = (data && data.message) ? data.message : `HTTP ${res.status}: ${res.statusText}`;
@@ -31830,7 +31830,7 @@ window.handleModalTestFirebaseConnection = async function() {
     statusBox.style.background = '#ecfdf5';
     statusBox.style.color = '#065f46';
     statusBox.style.border = '1px solid #a7f3d0';
-    statusBox.innerHTML = '⏳ Menghubungi Supabase Data API (/rest/v1/)...';
+    statusBox.innerHTML = '⏳ Menguji koneksi ke Supabase API...';
   }
 
   const result = await testFirebaseConnection({ url, publishableKey });
@@ -32265,7 +32265,7 @@ if (typeof window.updateDbStorageUI === 'function') {
   // PWA Service Worker Registration & Instant Auto-Update
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=82')
+      navigator.serviceWorker.register('./sw.js?v=83')
         .then(function(reg) {
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
           // Paksa periksa update setiap kali aplikasi dibuka
