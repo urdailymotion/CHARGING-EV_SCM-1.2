@@ -3,7 +3,7 @@
 <head>
   <script>
     (function() {
-      var APP_BUILD_ID = '2026.12.12.v88';
+      var APP_BUILD_ID = '2026.12.12.v89';
       try {
         var lastBuild = localStorage.getItem('ppa_ev_app_build');
         if (lastBuild !== APP_BUILD_ID) {
@@ -13430,7 +13430,7 @@ html, body {
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Arsitektur Database</div>
-                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v88.0 • Supabase (Utama) + Google Sheets (Mirror)</div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v89.0 • Supabase (Utama) + Google Sheets (Mirror)</div>
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Lisensi</div>
@@ -17144,24 +17144,16 @@ window.VoltSupabase = (function() {
       }
     },
 
-    isRangeCoveredByRecentSwaps: function(startIso) {
-      const s = normalizeSwapDateISO(startIso);
+    isRangeCoveredByRecentSwaps: function() {
       const totalDb = Number(window._sbTotalSwapsCount || 0);
       const loaded = Array.isArray(window._recentSwaps500) ? window._recentSwaps500.length : (Array.isArray(window.swapsData) ? window.swapsData.length : 0);
-      if (totalDb > 0 && loaded >= totalDb) return true;
-      const minDate = String(window._recentSwapsMinDate || '');
-      if (!s || !minDate) return false;
-      return s > minDate;
+      return totalDb > 0 && loaded >= totalDb;
     },
 
-    isRangeCoveredByRecentSchedules: function(startIso) {
-      const s = normalizeSwapDateISO(startIso);
+    isRangeCoveredByRecentSchedules: function() {
       const totalDb = Number(window._sbTotalSchedulesCount || 0);
       const loaded = Array.isArray(window._recentSchedules600) ? window._recentSchedules600.length : (Array.isArray(window.schedulesData) ? window.schedulesData.length : 0);
-      if (totalDb > 0 && loaded >= totalDb) return true;
-      const minDate = String(window._recentSchedulesMinDate || '');
-      if (!s || !minDate) return false;
-      return s > minDate;
+      return totalDb > 0 && loaded >= totalDb;
     },
 
     // Boot ringan: hanya ambil 500 transaksi swap terbaru + 600 jadwal terbaru (+ jumlah total DB)
@@ -20057,11 +20049,11 @@ function initTableControls() {
         const rows = await window.VoltSupabase.querySwaps({
           startDate: startVal,
           endDate: endVal,
-          shift: shiftVal !== 'ALL' ? shiftVal : '',
+          shift: (startVal || endVal) ? '' : (shiftVal !== 'ALL' ? shiftVal : ''),
           search: needRemoteSearch && !startVal && !endVal ? searchVal : ''
         });
         window._mainTableRemoteSwaps = {
-          key: JSON.stringify({ startVal, endVal, shiftVal, searchVal: needRemoteSearch ? searchVal : '' }),
+          key: JSON.stringify({ startVal, endVal, searchVal: needRemoteSearch && !startVal && !endVal ? searchVal : '' }),
           label: (startVal || endVal) ? `${startVal || 'Awal'} s/d ${endVal || 'Akhir'}` : `Cari "${searchVal}"`,
           rows
         };
@@ -22205,7 +22197,7 @@ async function exportFullCSV() {
     const needRemote = !!(startVal || endVal) &&
       window.VoltSupabase && typeof window.VoltSupabase.isRangeCoveredByRecentSwaps === 'function' &&
       !window.VoltSupabase.isRangeCoveredByRecentSwaps(startVal) &&
-      !(window._mainTableRemoteSwaps && window._mainTableRemoteSwaps.key === JSON.stringify({ startVal, endVal, shiftVal, searchVal: '' }));
+      !(window._mainTableRemoteSwaps && window._mainTableRemoteSwaps.key === JSON.stringify({ startVal, endVal, searchVal: '' }));
     if (needRemote && typeof window.applyMainTableOnDemandFilter === 'function') {
       await window.applyMainTableOnDemandFilter(false);
     }
@@ -34063,7 +34055,7 @@ if (typeof window.updateDbStorageUI === 'function') {
   // PWA Service Worker Registration & Instant Auto-Update
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=88')
+      navigator.serviceWorker.register('./sw.js?v=89')
         .then(function(reg) {
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
           // Paksa periksa update setiap kali aplikasi dibuka

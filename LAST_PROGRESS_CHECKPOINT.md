@@ -1,4 +1,20 @@
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 23:29 WITA  
+**Status Sesi:** SUKSES DIEKSEKUSI (Build v89.0) - Fix Query Rentang Tanggal `> 500` Baris (Tarik 1 Bulan Penuh via Tombol **Show** & Filter Semua Menu).
+
+---
+
+### 🌟 Progres Build v89.0 (Fix Skip Query Supabase pada Rentang Tanggal Historis):
+1. **Perbaikan `isRangeCoveredByRecentSwaps` & `isRangeCoveredByRecentSchedules` ([index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html)):**
+   - Menemukan penyebab kegagalan tarik data 1 bulan saat tombol **Show** diklik: 1 baris ber-tanggal `'2026-09-11'` (`NO_BARIS: 13236`) di dalam `500` transaksi terakhir membuat `_recentSwapsMinDate` terbaca `'2026-09-11'`, sehingga cek `s > minDate` keliru menganggap seluruh data September–Desember sudah termuat lokal dan melewatkan `VoltSupabase.querySwaps`.
+   - Mengubah `isRangeCoveredByRecentSwaps()` dan `isRangeCoveredByRecentSchedules()` agar hanya bernilai `true` bila seluruh baris DB (`_sbTotalSwapsCount` / `_sbTotalSchedulesCount`) benar-benar sudah ada di memori, sehingga setiap filter tanggal saat boot ringan `500/600` selalu menarik langsung dari Supabase (dengan cache 60 detik `_queryCache`).
+   - Memperbaiki `applyMainTableOnDemandFilter()` agar tarikan rentang tanggal membawa semua shift sehingga filter **Shift** / **Location** setelah klik **Show** tetap bekerja instan tanpa query ulang.
+- **Verifikasi Build v89.0:** Lolos `node scratch/validate_scripts.js` (`16` block), `isRangeCoveredByRecentSwaps` / `isRangeCoveredByRecentSchedules` = `false` pada boot `500`/`600`, dan uji query 1 bulan penuh Supabase (`2026-10-01..31` = `6.101` baris, `2026-11-01..30` = `4.932` baris, `2026-11-12..12-12` = `5.028` baris).
+- Bump versi ke `APP_BUILD_ID = '2026.12.12.v89'`, `./sw.js?v=89`, `CACHE_NAME = 'charging-ev-v89'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
+
+---
+
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 12 Desember 2026, Pukul 23:12 WITA  
 **Status Sesi:** SUKSES DIEKSEKUSI (Build v88.0) - Boot Ringan `500` Transaksi + `600` Jadwal, Query On-Demand Supabase per Filter Menu, & Optimasi Render Menu/Submenu (`O(N+M)`).
 
