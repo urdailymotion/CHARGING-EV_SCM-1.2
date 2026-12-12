@@ -3,7 +3,7 @@
 <head>
   <script>
     (function() {
-      var APP_BUILD_ID = '2026.12.12.v87';
+      var APP_BUILD_ID = '2026.12.12.v88';
       try {
         var lastBuild = localStorage.getItem('ppa_ev_app_build');
         if (lastBuild !== APP_BUILD_ID) {
@@ -309,8 +309,6 @@
             if (itemOp) { itemOp.classList.add('open'); itemOp.classList.add('active'); }
             if (itemIntel) itemIntel.classList.remove('open');
             if (typeof window.initScheduleModule === 'function') window.initScheduleModule();
-            if (typeof window.updateScheduleSummaryMetrics === 'function') window.updateScheduleSummaryMetrics();
-            if (typeof window.renderScheduleTable === 'function') window.renderScheduleTable();
             break;
 
           case 'analytics':
@@ -388,16 +386,13 @@
             if (typeof window.initDatabaseManagerModule === 'function') {
               window.initDatabaseManagerModule();
             }
-            if (typeof window.recalculateBackupDataPreview === 'function') {
-              window.recalculateBackupDataPreview();
-            }
             if (typeof window.updateFirebaseBannerStatus === 'function') {
               window.updateFirebaseBannerStatus();
             }
             break;
         }
 
-        if (typeof window.updateDbStorageUI === 'function') {
+        if ((viewName === 'database' || viewName === 'input' || viewName === 'swap') && typeof window.updateDbStorageUI === 'function') {
           window.updateDbStorageUI();
         }
       } catch (err) {
@@ -11681,9 +11676,12 @@ html, body {
             <div class="search-form-row">
               <div class="search-field-item">
                 <label class="search-field-label">Pilih Tanggal</label>
-                <select id="dailyFilterDate" class="input-select-box" style="min-width: 140px; font-weight: 700; color: #0b5394;">
-                  <option value="" disabled selected>Memuat Tanggal...</option>
-                </select>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <select id="dailyFilterDate" class="input-select-box" style="min-width: 140px; font-weight: 700; color: #0b5394;">
+                    <option value="" disabled selected>Memuat Tanggal...</option>
+                  </select>
+                  <input type="date" id="dailyCustomDate" class="input-date-box" style="max-width: 138px;" title="Pilih tanggal riwayat lama langsung dari Supabase">
+                </div>
               </div>
 
               <div class="search-field-item">
@@ -12007,11 +12005,12 @@ html, body {
                     <option value="100">100</option>
                   </select> entries
                 </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                   <span style="font-size: 12px; font-weight: 600; color: #475569;">Filter Tanggal:</span>
                   <select id="filterScheduleDate" class="entries-select" style="min-width: 155px; font-weight: 600; color: #0284c7; border-color: #bae6fd; background: #f0f9ff;">
                     <option value="ALL">Semua Tanggal</option>
                   </select>
+                  <input type="date" id="scheduleCustomDate" class="entries-select" style="width: 132px; font-weight: 600;" title="Pilih tanggal jadwal lama dari Supabase">
                   <button type="button" class="btn-show" onclick="window.setScheduleFilterToToday()" style="padding: 4px 9px; font-size: 11px; background: #0284c7; color: #ffffff; border: 1px solid #0369a1; border-radius: 5px; font-weight: 700; cursor: pointer;" title="Tampilkan jadwal hari ini">Hari Ini</button>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px;">
@@ -12142,6 +12141,7 @@ html, body {
               <button type="button" class="ppa-preset-chip" id="ppaPreset7d" onclick="setPpaDatePreset('7D')">7 Hari Terakhir</button>
               <button type="button" class="ppa-preset-chip" id="ppaPresetMonth" onclick="setPpaDatePreset('MONTH')">Bulan Ini</button>
               <button type="button" id="btnResetPpaFilters" class="ppa-preset-chip" style="color: #667085; font-weight: 600;" title="Reset semua filter ke default">Reset Filter</button>
+              <span id="ppaDataSourceBadge" style="font-size: 10.5px; font-weight: 700; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; padding: 3px 9px; border-radius: 9999px;">500 Terbaru (Ringan)</span>
             </div>
           </div>
 
@@ -13008,6 +13008,8 @@ html, body {
                     <option value="1">Shift 1</option>
                     <option value="2">Shift 2</option>
                   </select>
+                  <input type="date" id="dbScheduleDateFilter" class="form-control-ent" title="Filter tanggal jadwal dari Supabase">
+                  <button type="button" class="btn-show" id="btnDbResetScheduleFilter">Reset</button>
                 </div>
               </div>
 
@@ -13428,7 +13430,7 @@ html, body {
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Arsitektur Database</div>
-                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v87.0 • Supabase (Utama) + Google Sheets (Mirror)</div>
+                  <div style="font-size: 12.5px; font-weight: 700; color: #059669; margin-top: 2px;">v88.0 • Supabase (Utama) + Google Sheets (Mirror)</div>
                 </div>
                 <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;">
                   <div style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Lisensi</div>
@@ -16849,27 +16851,91 @@ window.VoltSupabase = (function() {
     return m ? Number(m[1]) : 0;
   }
 
-  async function fetchFullPaginated(table, orderCol = 'NO_BARIS.asc') {
-    const first = await rest(`${encodeURIComponent(table)}?select=*&order=${orderCol}&offset=0&limit=1000`, {
-      headers: { 'Prefer': 'count=exact' }
+  const DEFAULT_SWAPS_WINDOW = 500;
+  const DEFAULT_SCHEDULES_WINDOW = 600;
+  const _queryCache = new Map();
+
+  function invalidateQueryCache() {
+    _queryCache.clear();
+  }
+
+  function setQueryCache(key, rows) {
+    if (_queryCache.size >= 12) {
+      const oldestKey = _queryCache.keys().next().value;
+      _queryCache.delete(oldestKey);
+    }
+    _queryCache.set(key, { rows, ts: Date.now() });
+  }
+
+  function toDdMmYyyyFromIso(raw) {
+    const iso = normalizeSwapDateISO(raw);
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : String(raw || '').trim();
+  }
+
+  function buildDdMmYyyyList(startIso, endIso) {
+    const s = normalizeSwapDateISO(startIso);
+    const e = normalizeSwapDateISO(endIso || startIso);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e)) return null;
+    const d1 = new Date(`${s}T00:00:00Z`);
+    const d2 = new Date(`${e}T00:00:00Z`);
+    if (isNaN(d1.getTime()) || isNaN(d2.getTime()) || d2 < d1) return null;
+    const days = Math.round((d2 - d1) / 86400000) + 1;
+    if (days > 65) return null;
+    const out = [];
+    for (let i = 0; i < days; i++) {
+      const cur = new Date(d1.getTime() + i * 86400000);
+      const dd = String(cur.getUTCDate()).padStart(2, '0');
+      const mm = String(cur.getUTCMonth() + 1).padStart(2, '0');
+      const yyyy = cur.getUTCFullYear();
+      out.push(`${dd}/${mm}/${yyyy}`);
+    }
+    return out;
+  }
+
+  function isoWeekToRange(weekStr, refYear) {
+    const m = String(weekStr || '').trim().toUpperCase().match(/^W?(\d{1,2})$/);
+    if (!m) return null;
+    const weekNo = parseInt(m[1], 10);
+    const year = refYear || new Date().getFullYear();
+    const jan4 = new Date(Date.UTC(year, 0, 4));
+    const dayOfWeek = jan4.getUTCDay() || 7;
+    const week1Mon = new Date(jan4.getTime() - (dayOfWeek - 1) * 86400000);
+    const mon = new Date(week1Mon.getTime() + (weekNo - 1) * 7 * 86400000);
+    const sun = new Date(mon.getTime() + 6 * 86400000);
+    return {
+      startDate: mon.toISOString().slice(0, 10),
+      endDate: sun.toISOString().slice(0, 10)
+    };
+  }
+
+  async function fetchFilteredPaginated(table, filterParams = '', orderCol = 'NO_BARIS.desc') {
+    const baseFilter = filterParams ? `${filterParams}&` : '';
+    const first = await rest(`${encodeURIComponent(table)}?select=*&${baseFilter}order=${orderCol}&offset=0&limit=1000`, {
+      headers: { 'Prefer': 'count=exact' },
+      timeoutMs: 18000
     });
     const rows = Array.isArray(first.data) ? first.data : [];
     const cr = first.headers.get('content-range') || '';
     const m = cr.match(/\/(\d+)$/);
     const total = m ? Number(m[1]) : rows.length;
-    if (rows.length >= total || total <= 1000) return rows;
+    if (rows.length >= total || rows.length < 1000) return rows;
 
     const offsets = [];
     for (let off = 1000; off < total; off += 1000) offsets.push(off);
     const results = [];
-    for (let i = 0; i < offsets.length; i += 5) {
-      const batch = offsets.slice(i, i + 5);
+    for (let i = 0; i < offsets.length; i += 4) {
+      const batch = offsets.slice(i, i + 4);
       const chunks = await Promise.all(
-        batch.map(off => rest(`${encodeURIComponent(table)}?select=*&order=${orderCol}&offset=${off}&limit=1000`).then(r => Array.isArray(r.data) ? r.data : []))
+        batch.map(off => rest(`${encodeURIComponent(table)}?select=*&${baseFilter}order=${orderCol}&offset=${off}&limit=1000`, { timeoutMs: 18000 }).then(r => Array.isArray(r.data) ? r.data : []))
       );
       chunks.forEach(c => results.push(...c));
     }
     return rows.concat(results);
+  }
+
+  async function fetchFullPaginated(table, orderCol = 'NO_BARIS.asc') {
+    return fetchFilteredPaginated(table, '', orderCol);
   }
 
   function maxUpdatedAt(rows, fallbackIso) {
@@ -16881,72 +16947,20 @@ window.VoltSupabase = (function() {
     return best || new Date().toISOString();
   }
 
-  async function syncTableDelta(table, cacheKey) {
-    const cached = await idbGet(cacheKey);
-    const remoteTotal = await fetchCount(table);
-
-    if (cached && Array.isArray(cached.rows) && cached.rows.length > 0 && cached.lastUpdatedAt) {
-      const since = encodeURIComponent(cached.lastUpdatedAt);
-      const [deltaRes, tombRes] = await Promise.all([
-        rest(`${encodeURIComponent(table)}?select=*&updated_at=gt.${since}&order=NO_BARIS.asc&limit=1000`),
-        rest(`SYNC_TOMBSTONES?select=row_key,deleted_at&table_name=eq.${encodeURIComponent(table)}&deleted_at=gt.${since}&order=deleted_at.asc&limit=1000`)
-      ]);
-
-      const deltaRows = Array.isArray(deltaRes.data) ? deltaRes.data : [];
-      const tombs = Array.isArray(tombRes.data) ? tombRes.data : [];
-
-      if (deltaRows.length < 1000 && tombs.length < 1000) {
-        const byNo = new Map();
-        cached.rows.forEach(r => { if (r && r.NO_BARIS != null) byNo.set(Number(r.NO_BARIS), r); });
-        tombs.forEach(t => byNo.delete(Number(t.row_key)));
-        deltaRows.forEach(r => { if (r && r.NO_BARIS != null) byNo.set(Number(r.NO_BARIS), r); });
-
-        if (byNo.size === remoteTotal) {
-          const merged = Array.from(byNo.values());
-          const nextCursor = maxUpdatedAt(deltaRows, cached.lastUpdatedAt);
-          if (deltaRows.length > 0 || tombs.length > 0) {
-            await idbSet(cacheKey, { rows: merged, lastUpdatedAt: nextCursor });
-          }
-          return { rows: merged, hasChanges: (deltaRows.length > 0 || tombs.length > 0) };
-        }
+  function computeMinIsoDate(rows, fieldName) {
+    let minIso = '';
+    for (let i = 0; i < rows.length; i++) {
+      const raw = rows[i] && rows[i][fieldName];
+      const iso = normalizeSwapDateISO(raw);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && (!minIso || iso < minIso)) {
+        minIso = iso;
       }
     }
-
-    const fullRows = await fetchFullPaginated(table, 'NO_BARIS.asc');
-    const nextCursor = maxUpdatedAt(fullRows, '');
-    await idbSet(cacheKey, { rows: fullRows, lastUpdatedAt: nextCursor, isFull: true });
-    return { rows: fullRows, hasChanges: true, isFull: true };
+    return minIso;
   }
 
-  let _bgArchivePromise = null;
-  async function syncFullArchiveInBackground(onArchiveLoaded) {
-    if (_bgArchivePromise) return _bgArchivePromise;
-    _bgArchivePromise = (async () => {
-      try {
-        const [fullSwaps, fullSch] = await Promise.all([
-          fetchFullPaginated('DATA INPUT', 'NO_BARIS.asc'),
-          fetchFullPaginated('SCEDHULE', 'NO_BARIS.asc')
-        ]);
-        await Promise.all([
-          idbSet('swaps', { rows: fullSwaps, lastUpdatedAt: maxUpdatedAt(fullSwaps, ''), isFull: true }),
-          idbSet('schedules', { rows: fullSch, lastUpdatedAt: maxUpdatedAt(fullSch, ''), isFull: true })
-        ]);
-        if (typeof onArchiveLoaded === 'function') {
-          onArchiveLoaded({
-            status: 'success',
-            source: 'supabase',
-            swaps: fullSwaps.map(mapSbSwapToApp),
-            schedules: fullSch.map(mapSbScheduleToApp)
-          });
-        }
-      } catch (e) {
-        console.warn('Background full archive sync notice:', e);
-      } finally {
-        _bgArchivePromise = null;
-      }
-    })();
-    return _bgArchivePromise;
-  }
+  let _fullSwapsPromise = null;
+  let _fullSchedulesPromise = null;
 
   function mapSbSwapToApp(r) {
     const rawSch = String(r['TIME SCH'] || '-').trim() || '-';
@@ -17077,17 +17091,20 @@ window.VoltSupabase = (function() {
   }
 
   async function upsertCacheSwap(row) {
+    invalidateQueryCache();
     if (!row || row.NO_BARIS == null) return;
     const cached = await idbGet('swaps');
     if (cached && Array.isArray(cached.rows)) {
       const idx = cached.rows.findIndex(x => Number(x.NO_BARIS) === Number(row.NO_BARIS));
       if (idx >= 0) cached.rows[idx] = row;
       else cached.rows.push(row);
-      await idbSet('swaps', { rows: cached.rows, lastUpdatedAt: row.updated_at || cached.lastUpdatedAt });
+      const trimmed = cached.rows.slice(-DEFAULT_SWAPS_WINDOW);
+      await idbSet('swaps', { rows: trimmed, lastUpdatedAt: row.updated_at || cached.lastUpdatedAt, isFull: false });
     }
   }
 
   async function removeCacheSwap(noBaris, txId) {
+    invalidateQueryCache();
     const cached = await idbGet('swaps');
     if (cached && Array.isArray(cached.rows)) {
       cached.rows = cached.rows.filter(x => {
@@ -17095,8 +17112,14 @@ window.VoltSupabase = (function() {
         if (!noBaris && txId && String(x['TRANSACTION ID']).trim() === String(txId).trim()) return false;
         return true;
       });
-      await idbSet('swaps', { rows: cached.rows, lastUpdatedAt: new Date().toISOString() });
+      await idbSet('swaps', { rows: cached.rows.slice(-DEFAULT_SWAPS_WINDOW), lastUpdatedAt: new Date().toISOString(), isFull: false });
     }
+  }
+
+  function parseTotalFromHeader(res, fallback) {
+    const cr = (res && res.headers && typeof res.headers.get === 'function') ? (res.headers.get('content-range') || '') : '';
+    const m = cr.match(/\/(\d+)$/);
+    return m ? Number(m[1]) : fallback;
   }
 
   return {
@@ -17104,6 +17127,9 @@ window.VoltSupabase = (function() {
     saveConfig: saveSupabaseConfig,
     normalizeUrl: normalizeSupabaseBaseUrl,
     normalizeSwapDateISO,
+    toDdMmYyyyFromIso,
+    isoWeekToRange,
+    invalidateQueryCache,
 
     validateLogin: async function(nik, password) {
       try {
@@ -17118,28 +17144,59 @@ window.VoltSupabase = (function() {
       }
     },
 
-    fetchAllData: async function(onFastHydrate, onArchiveComplete) {
-      // 1. Cek cache IndexedDB dulu
+    isRangeCoveredByRecentSwaps: function(startIso) {
+      const s = normalizeSwapDateISO(startIso);
+      const totalDb = Number(window._sbTotalSwapsCount || 0);
+      const loaded = Array.isArray(window._recentSwaps500) ? window._recentSwaps500.length : (Array.isArray(window.swapsData) ? window.swapsData.length : 0);
+      if (totalDb > 0 && loaded >= totalDb) return true;
+      const minDate = String(window._recentSwapsMinDate || '');
+      if (!s || !minDate) return false;
+      return s > minDate;
+    },
+
+    isRangeCoveredByRecentSchedules: function(startIso) {
+      const s = normalizeSwapDateISO(startIso);
+      const totalDb = Number(window._sbTotalSchedulesCount || 0);
+      const loaded = Array.isArray(window._recentSchedules600) ? window._recentSchedules600.length : (Array.isArray(window.schedulesData) ? window.schedulesData.length : 0);
+      if (totalDb > 0 && loaded >= totalDb) return true;
+      const minDate = String(window._recentSchedulesMinDate || '');
+      if (!s || !minDate) return false;
+      return s > minDate;
+    },
+
+    // Boot ringan: hanya ambil 500 transaksi swap terbaru + 600 jadwal terbaru (+ jumlah total DB)
+    fetchAllData: async function(onFastHydrate) {
       const [cSwaps, cSch, cSmall] = await Promise.all([
         idbGet('swaps'),
         idbGet('schedules'),
         idbGet('small_tables')
       ]);
 
-      const hasFullCache = !!(
-        cSwaps && cSwaps.isFull && Array.isArray(cSwaps.rows) && cSwaps.rows.length > 0 &&
-        cSch && cSch.isFull && Array.isArray(cSch.rows) && cSch.rows.length > 0
-      );
+      const cachedSwaps = (cSwaps && Array.isArray(cSwaps.rows)) ? cSwaps.rows.slice(-DEFAULT_SWAPS_WINDOW) : [];
+      const cachedSch = (cSch && Array.isArray(cSch.rows)) ? cSch.rows.slice(-DEFAULT_SCHEDULES_WINDOW) : [];
+
+      // Bersihkan cache lama bila sebelumnya tersimpan arsip penuh ribuan baris
+      if (cSwaps && (cSwaps.isFull || (Array.isArray(cSwaps.rows) && cSwaps.rows.length > DEFAULT_SWAPS_WINDOW))) {
+        idbSet('swaps', { rows: cachedSwaps, lastUpdatedAt: cSwaps.lastUpdatedAt || '', isFull: false });
+      }
+      if (cSch && (cSch.isFull || (Array.isArray(cSch.rows) && cSch.rows.length > DEFAULT_SCHEDULES_WINDOW))) {
+        idbSet('schedules', { rows: cachedSch, lastUpdatedAt: cSch.lastUpdatedAt || '', isFull: false });
+      }
 
       let hydratedFromCache = false;
-      if (cSwaps && Array.isArray(cSwaps.rows) && cSwaps.rows.length > 0 && typeof onFastHydrate === 'function') {
+      if (cachedSwaps.length > 0 && typeof onFastHydrate === 'function') {
         hydratedFromCache = true;
+        window._recentSwapsMinDate = computeMinIsoDate(cachedSwaps, 'DATE');
+        window._recentSchedulesMinDate = computeMinIsoDate(cachedSch, 'TANGGAL');
+        if (cSmall && cSmall.totalSwapsCount) window._sbTotalSwapsCount = cSmall.totalSwapsCount;
+        if (cSmall && cSmall.totalSchedulesCount) window._sbTotalSchedulesCount = cSmall.totalSchedulesCount;
         try {
           onFastHydrate({
             status: 'success',
             source: 'cache',
-            swaps: cSwaps.rows.map(mapSbSwapToApp),
-            schedules: (cSch && Array.isArray(cSch.rows)) ? cSch.rows.map(mapSbScheduleToApp) : [],
+            isPartialBoot: true,
+            swaps: cachedSwaps.map(mapSbSwapToApp),
+            schedules: cachedSch.map(mapSbScheduleToApp),
             problems: (cSmall && Array.isArray(cSmall.problems)) ? cSmall.problems : [],
             populasi: (cSmall && Array.isArray(cSmall.populasi)) ? cSmall.populasi : [],
             users: (cSmall && Array.isArray(cSmall.users)) ? cSmall.users : []
@@ -17147,42 +17204,12 @@ window.VoltSupabase = (function() {
         } catch (e) {}
       }
 
-      // 2A. Jika cache sudah lengkap -> cukup tarik delta cepat (~300ms)!
-      if (hasFullCache) {
-        const [usersRes, probRes, unitRes, swapsDelta, schDelta] = await Promise.all([
-          rest('rpc/rpc_get_users_public', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
-          rest('DATA%20PROBLEM?select=*&limit=2000'),
-          rest('POPULASI%20UNIT?select=*&order=' + encodeURIComponent('KODE UNIT') + '.asc&limit=500'),
-          syncTableDelta('DATA INPUT', 'swaps'),
-          syncTableDelta('SCEDHULE', 'schedules')
-        ]);
-
-        const users = Array.isArray(usersRes.data) ? usersRes.data : [];
-        const problems = (Array.isArray(probRes.data) ? probRes.data : []).map(mapSbProblemToApp);
-        const populasi = (Array.isArray(unitRes.data) ? unitRes.data : []).map(mapSbUnitToApp);
-
-        await idbSet('small_tables', { users, problems, populasi, updatedAt: new Date().toISOString() });
-
-        return {
-          status: 'success',
-          source: 'supabase',
-          hydratedFromCache,
-          hasChanges: swapsDelta.hasChanges || schDelta.hasChanges || !hydratedFromCache,
-          swaps: swapsDelta.rows.map(mapSbSwapToApp),
-          schedules: schDelta.rows.map(mapSbScheduleToApp),
-          problems,
-          populasi,
-          users
-        };
-      }
-
-      // 2B. Muat cepat fase 1 (perangkat baru / cache kosong): hanya 500 terbaru (< 1 detik!), lalu arsip penuh diam-diam di latar
       const [usersRes, probRes, unitRes, recentSwapsRes, recentSchRes] = await Promise.all([
         rest('rpc/rpc_get_users_public', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
         rest('DATA%20PROBLEM?select=*&limit=2000'),
         rest('POPULASI%20UNIT?select=*&order=' + encodeURIComponent('KODE UNIT') + '.asc&limit=500'),
-        rest(`${encodeURIComponent('DATA INPUT')}?select=*&order=NO_BARIS.desc&limit=500`),
-        rest(`${encodeURIComponent('SCEDHULE')}?select=*&order=NO_BARIS.desc&limit=600`)
+        rest(`${encodeURIComponent('DATA INPUT')}?select=*&order=NO_BARIS.desc&limit=${DEFAULT_SWAPS_WINDOW}`, { headers: { 'Prefer': 'count=exact' } }),
+        rest(`${encodeURIComponent('SCEDHULE')}?select=*&order=NO_BARIS.desc&limit=${DEFAULT_SCHEDULES_WINDOW}`, { headers: { 'Prefer': 'count=exact' } })
       ]);
 
       const users = Array.isArray(usersRes.data) ? usersRes.data : [];
@@ -17191,15 +17218,18 @@ window.VoltSupabase = (function() {
       const recentSwaps = (Array.isArray(recentSwapsRes.data) ? recentSwapsRes.data : []).reverse();
       const recentSch = (Array.isArray(recentSchRes.data) ? recentSchRes.data : []).reverse();
 
+      const totalSwapsCount = parseTotalFromHeader(recentSwapsRes, recentSwaps.length);
+      const totalSchedulesCount = parseTotalFromHeader(recentSchRes, recentSch.length);
+      window._sbTotalSwapsCount = totalSwapsCount;
+      window._sbTotalSchedulesCount = totalSchedulesCount;
+      window._recentSwapsMinDate = computeMinIsoDate(recentSwaps, 'DATE');
+      window._recentSchedulesMinDate = computeMinIsoDate(recentSch, 'TANGGAL');
+
       await Promise.all([
-        idbSet('small_tables', { users, problems, populasi, updatedAt: new Date().toISOString() }),
+        idbSet('small_tables', { users, problems, populasi, totalSwapsCount, totalSchedulesCount, updatedAt: new Date().toISOString() }),
         idbSet('swaps', { rows: recentSwaps, lastUpdatedAt: maxUpdatedAt(recentSwaps, ''), isFull: false }),
         idbSet('schedules', { rows: recentSch, lastUpdatedAt: maxUpdatedAt(recentSch, ''), isFull: false })
       ]);
-
-      if (typeof onArchiveComplete === 'function') {
-        setTimeout(() => { syncFullArchiveInBackground(onArchiveComplete); }, 350);
-      }
 
       return {
         status: 'success',
@@ -17207,12 +17237,168 @@ window.VoltSupabase = (function() {
         hydratedFromCache,
         hasChanges: true,
         isPartialBoot: true,
+        totalSwapsCount,
+        totalSchedulesCount,
         swaps: recentSwaps.map(mapSbSwapToApp),
         schedules: recentSch.map(mapSbScheduleToApp),
         problems,
         populasi,
         users
       };
+    },
+
+    // Tarik on-demand DATA INPUT berdasarkan filter tanggal/shift/week/pencarian atau semua data
+    querySwaps: async function(opts = {}) {
+      const startIso = opts.startDate ? normalizeSwapDateISO(opts.startDate) : '';
+      const endIso = opts.endDate ? normalizeSwapDateISO(opts.endDate) : '';
+      const exactIso = opts.exactDate && opts.exactDate !== 'ALL' ? normalizeSwapDateISO(opts.exactDate) : '';
+      const weekVal = opts.week && opts.week !== 'ALL' ? String(opts.week).trim() : '';
+      const shiftVal = opts.shift && opts.shift !== 'ALL' ? String(opts.shift).trim() : '';
+      const searchVal = opts.search ? String(opts.search).trim() : '';
+      const fetchAll = !!opts.fetchAll;
+
+      let effStart = startIso;
+      let effEnd = endIso;
+      if (weekVal && !effStart && !effEnd) {
+        const wr = isoWeekToRange(weekVal);
+        if (wr) {
+          effStart = wr.startDate;
+          effEnd = wr.endDate;
+        }
+      }
+
+      const cacheKey = JSON.stringify({ effStart, effEnd, exactIso, shiftVal, searchVal, fetchAll });
+      const hit = _queryCache.get('swaps:' + cacheKey);
+      if (hit && (Date.now() - hit.ts) < 60000) {
+        return hit.rows;
+      }
+
+      const parts = [];
+      if (exactIso) {
+        parts.push(`DATE=eq.${encodeURIComponent(exactIso)}`);
+      } else {
+        if (effStart) parts.push(`DATE=gte.${encodeURIComponent(effStart)}`);
+        if (effEnd) parts.push(`DATE=lte.${encodeURIComponent(effEnd)}`);
+      }
+      if (shiftVal) {
+        parts.push(`SHIFT=eq.${encodeURIComponent(shiftVal)}`);
+      }
+      if (searchVal) {
+        const cleanQ = searchVal.replace(/[,()*"']/g, ' ').trim();
+        if (cleanQ) {
+          const unitNum = cleanQ.replace(/^DT[- ]?/i, '').trim();
+          const orConds = [
+            `"KODE UNIT".ilike.*${unitNum || cleanQ}*`,
+            `"TRANSACTION ID".ilike.*${cleanQ}*`,
+            `MANPOWER.ilike.*${cleanQ}*`,
+            `"PROBLEM REMARK".ilike.*${cleanQ}*`,
+            `KETERANGAN.ilike.*${cleanQ}*`
+          ];
+          parts.push(`or=(${orConds.map(encodeURIComponent).join(',')})`);
+        }
+      }
+
+      const rawRows = await fetchFilteredPaginated('DATA INPUT', parts.join('&'), 'NO_BARIS.desc');
+      const mapped = rawRows.filter(r => r && (r['KODE UNIT'] || r['DATE'])).map(r => {
+        const item = mapSbSwapToApp(r);
+        if (typeof canonicalSwapId === 'function') item.id = canonicalSwapId(item.id);
+        return item;
+      });
+      if (typeof sortTransactionsLatestFirst === 'function') {
+        mapped.sort(sortTransactionsLatestFirst);
+      }
+      setQueryCache('swaps:' + cacheKey, mapped);
+      return mapped;
+    },
+
+    // Tarik on-demand SCEDHULE (ingat format DB = DD/MM/YYYY)
+    querySchedules: async function(opts = {}) {
+      const exactIso = opts.exactDate && opts.exactDate !== 'ALL' ? normalizeSwapDateISO(opts.exactDate) : '';
+      const startIso = opts.startDate ? normalizeSwapDateISO(opts.startDate) : exactIso;
+      const endIso = opts.endDate ? normalizeSwapDateISO(opts.endDate) : exactIso;
+      const shiftVal = opts.shift && opts.shift !== 'ALL' ? String(opts.shift).trim() : '';
+      const searchVal = opts.search ? String(opts.search).trim() : '';
+      const fetchAll = !!opts.fetchAll;
+
+      const cacheKey = JSON.stringify({ startIso, endIso, exactIso, shiftVal, searchVal, fetchAll });
+      const hit = _queryCache.get('sch:' + cacheKey);
+      if (hit && (Date.now() - hit.ts) < 60000) {
+        return hit.rows;
+      }
+
+      const parts = [];
+      let filterLocallyByDate = false;
+      if (startIso || endIso) {
+        if (exactIso || (startIso && endIso && startIso === endIso)) {
+          parts.push(`TANGGAL=eq.${encodeURIComponent(toDdMmYyyyFromIso(exactIso || startIso))}`);
+        } else {
+          const ddList = buildDdMmYyyyList(startIso || '2026-10-01', endIso || new Date().toISOString().slice(0, 10));
+          if (ddList && ddList.length > 0) {
+            parts.push(`TANGGAL=in.(${ddList.map(encodeURIComponent).join(',')})`);
+          } else {
+            filterLocallyByDate = true;
+          }
+        }
+      }
+      if (shiftVal) {
+        parts.push(`SHIFT=eq.${encodeURIComponent(shiftVal)}`);
+      }
+      if (searchVal) {
+        const cleanQ = searchVal.replace(/[,()*"']/g, ' ').trim();
+        if (cleanQ) {
+          const unitNum = cleanQ.replace(/^DT[- ]?/i, '').trim();
+          const orConds = [
+            `"KODE UNIT".ilike.*${unitNum || cleanQ}*`,
+            `TANGGAL.ilike.*${cleanQ}*`,
+            `"TIME SCH".ilike.*${cleanQ}*`
+          ];
+          parts.push(`or=(${orConds.map(encodeURIComponent).join(',')})`);
+        }
+      }
+
+      let rawRows = await fetchFilteredPaginated('SCEDHULE', parts.join('&'), 'NO_BARIS.asc');
+      let mapped = rawRows.map(mapSbScheduleToApp);
+      if (filterLocallyByDate && (startIso || endIso)) {
+        mapped = mapped.filter(it => {
+          const c = normalizeSwapDateISO(it.tanggal);
+          if (startIso && c && c < startIso) return false;
+          if (endIso && c && c > endIso) return false;
+          return true;
+        });
+      }
+      setQueryCache('sch:' + cacheKey, mapped);
+      return mapped;
+    },
+
+    fetchAllSwapsFull: async function() {
+      if (_fullSwapsPromise) return _fullSwapsPromise;
+      _fullSwapsPromise = (async () => {
+        try {
+          return await window.VoltSupabase.querySwaps({ fetchAll: true });
+        } finally {
+          _fullSwapsPromise = null;
+        }
+      })();
+      return _fullSwapsPromise;
+    },
+
+    fetchAllSchedulesFull: async function() {
+      if (_fullSchedulesPromise) return _fullSchedulesPromise;
+      _fullSchedulesPromise = (async () => {
+        try {
+          return await window.VoltSupabase.querySchedules({ fetchAll: true });
+        } finally {
+          _fullSchedulesPromise = null;
+        }
+      })();
+      return _fullSchedulesPromise;
+    },
+
+    fetchLatestHmForUnit: async function(unitCode) {
+      const clean = String(unitCode || '').replace(/^DT[- ]?/i, '').trim();
+      if (!clean) return null;
+      const res = await rest(`${encodeURIComponent('DATA INPUT')}?select=${encodeURIComponent('KODE UNIT,HM,DATE')}&${encodeURIComponent('KODE UNIT')}=eq.${encodeURIComponent(clean)}&order=NO_BARIS.desc&limit=1`);
+      return (Array.isArray(res.data) && res.data[0]) ? res.data[0] : null;
     },
 
     insertSwap: async function(rec) {
@@ -17273,19 +17459,22 @@ window.VoltSupabase = (function() {
     },
 
     pushSchedules: async function(list, importMode) {
+      invalidateQueryCache();
       const fn = (importMode === 'overwrite') ? 'rpc_replace_schedules' : 'rpc_append_schedules';
       const res = await rest(`rpc/${fn}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_rows: Array.isArray(list) ? list : [] })
       });
-      // Segarkan cache schedule + hidrasi NO_BARIS agar edit/hapus langsung presisi
+      // Segarkan jendela 600 schedule terbaru + total count agar NO_BARIS presisi tanpa muat arsip penuh
       try {
-        await idbSet('schedules', { rows: [], lastUpdatedAt: '', isFull: false });
-        const fullSch = await fetchFullPaginated('SCEDHULE', 'NO_BARIS.asc');
-        await idbSet('schedules', { rows: fullSch, lastUpdatedAt: maxUpdatedAt(fullSch, ''), isFull: true });
+        const latestRes = await rest(`${encodeURIComponent('SCEDHULE')}?select=*&order=NO_BARIS.desc&limit=${DEFAULT_SCHEDULES_WINDOW}`, { headers: { 'Prefer': 'count=exact' } });
+        const recentSch = (Array.isArray(latestRes.data) ? latestRes.data : []).reverse();
+        window._sbTotalSchedulesCount = parseTotalFromHeader(latestRes, recentSch.length);
+        window._recentSchedulesMinDate = computeMinIsoDate(recentSch, 'TANGGAL');
+        await idbSet('schedules', { rows: recentSch, lastUpdatedAt: maxUpdatedAt(recentSch, ''), isFull: false });
         if (typeof window !== 'undefined') {
-          window.schedulesData = fullSch.map(mapSbScheduleToApp);
+          window.schedulesData = recentSch.map(mapSbScheduleToApp);
           if (typeof schedulesData !== 'undefined') schedulesData = window.schedulesData;
         }
       } catch (e) {}
@@ -17293,6 +17482,7 @@ window.VoltSupabase = (function() {
     },
 
     saveSingleSchedule: async function(item, oldItem) {
+      invalidateQueryCache();
       const rowCols = {
         'TANGGAL': String(item.tanggal || '').trim(),
         'SHIFT': String(item.shift || '1').trim(),
@@ -17315,7 +17505,7 @@ window.VoltSupabase = (function() {
           if (cached && Array.isArray(cached.rows)) {
             const cIdx = cached.rows.findIndex(x => Number(x.NO_BARIS) === Number(res.data[0].NO_BARIS));
             if (cIdx >= 0) cached.rows[cIdx] = res.data[0];
-            await idbSet('schedules', { rows: cached.rows, lastUpdatedAt: res.data[0].updated_at || cached.lastUpdatedAt, isFull: cached.isFull });
+            await idbSet('schedules', { rows: cached.rows.slice(-DEFAULT_SCHEDULES_WINDOW), lastUpdatedAt: res.data[0].updated_at || cached.lastUpdatedAt, isFull: false });
           }
           return { status: 'success', updated: true, row: res.data[0] };
         }
@@ -17331,7 +17521,7 @@ window.VoltSupabase = (function() {
         const cached = await idbGet('schedules');
         if (cached && Array.isArray(cached.rows)) {
           cached.rows.push(latest.data[0]);
-          await idbSet('schedules', { rows: cached.rows, lastUpdatedAt: latest.data[0].updated_at || cached.lastUpdatedAt, isFull: cached.isFull });
+          await idbSet('schedules', { rows: cached.rows.slice(-DEFAULT_SCHEDULES_WINDOW), lastUpdatedAt: latest.data[0].updated_at || cached.lastUpdatedAt, isFull: false });
         }
       }
       return res.data || { status: 'success', count: 1 };
@@ -17348,6 +17538,7 @@ window.VoltSupabase = (function() {
     },
 
     deleteSchedules: async function(items) {
+      invalidateQueryCache();
       if (!Array.isArray(items) || items.length === 0) return { status: 'success', deleted: 0 };
       const withNo = [];
       const withoutNo = [];
@@ -17431,43 +17622,114 @@ window.VoltSupabase = (function() {
 })();
 
 
-window.syncAndRenderAllViews = function() {
-  console.log('[Power] [Sync Engine] Menyinkronkan seluruh tampilan aplikasi...');
+window._mainTableRemoteSwaps = null;
+window._dailyRemoteSwaps = null;
+window._ppaRemoteSwaps = null;
+window._scheduleRemoteData = null;
+window._dbSwapRemoteRows = null;
+window._dbScheduleRemoteRows = null;
 
-  // 1. Sinkronkan Filter & Dropdown
+window.invalidateOnDemandViewCaches = function() {
+  window._mainTableRemoteSwaps = null;
+  window._dailyRemoteSwaps = null;
+  window._ppaRemoteSwaps = null;
+  window._scheduleRemoteData = null;
+  window._dbSwapRemoteRows = null;
+  window._dbScheduleRemoteRows = null;
+  if (window.VoltSupabase && typeof window.VoltSupabase.invalidateQueryCache === 'function') {
+    window.VoltSupabase.invalidateQueryCache();
+  }
+};
+
+window.findSwapByIdAny = function(id) {
+  const target = String(id || '').trim();
+  if (!target) return null;
+  const pools = [
+    typeof swapsData !== 'undefined' ? swapsData : null,
+    window.swapsData,
+    window._mainTableRemoteSwaps && window._mainTableRemoteSwaps.rows,
+    window._dbSwapRemoteRows && window._dbSwapRemoteRows.rows,
+    window._dailyRemoteSwaps && window._dailyRemoteSwaps.rows,
+    window._ppaRemoteSwaps && window._ppaRemoteSwaps.rows
+  ];
+  for (let i = 0; i < pools.length; i++) {
+    const arr = pools[i];
+    if (Array.isArray(arr)) {
+      const found = arr.find(s => s && String(s.id).trim() === target);
+      if (found) return found;
+    }
+  }
+  return null;
+};
+
+window.updateSwapInAllPools = function(updatedRec) {
+  if (!updatedRec) return;
+  const target = String(updatedRec.id || '').trim();
+  const pools = [
+    typeof swapsData !== 'undefined' ? swapsData : null,
+    window.swapsData,
+    window._mainTableRemoteSwaps && window._mainTableRemoteSwaps.rows,
+    window._dbSwapRemoteRows && window._dbSwapRemoteRows.rows,
+    window._dailyRemoteSwaps && window._dailyRemoteSwaps.rows,
+    window._ppaRemoteSwaps && window._ppaRemoteSwaps.rows
+  ];
+  pools.forEach(arr => {
+    if (!Array.isArray(arr)) return;
+    const idx = arr.findIndex(s => s && String(s.id).trim() === target);
+    if (idx >= 0) arr[idx] = updatedRec;
+  });
+  window.VoltSupabase && window.VoltSupabase.invalidateQueryCache && window.VoltSupabase.invalidateQueryCache();
+};
+
+window.removeSwapFromAllPools = function(id) {
+  const target = String(id || '').trim();
+  if (typeof swapsData !== 'undefined' && Array.isArray(swapsData)) {
+    swapsData = swapsData.filter(s => !s || String(s.id).trim() !== target);
+    window.swapsData = swapsData;
+    window._recentSwaps500 = swapsData;
+  }
+  [window._mainTableRemoteSwaps, window._dbSwapRemoteRows, window._dailyRemoteSwaps, window._ppaRemoteSwaps].forEach(obj => {
+    if (obj && Array.isArray(obj.rows)) {
+      obj.rows = obj.rows.filter(s => !s || String(s.id).trim() !== target);
+    }
+  });
+  window.VoltSupabase && window.VoltSupabase.invalidateQueryCache && window.VoltSupabase.invalidateQueryCache();
+};
+
+window.syncAndRenderAllViews = function() {
+  console.log('[Power] [Sync Engine] Menyinkronkan tampilan aktif aplikasi...');
+
+  // 1. Sinkronkan Filter & Dropdown (ringan di 500 baris)
   if (typeof populateDateFilters === 'function') populateDateFilters();
   if (typeof populateUnitSelects === 'function') populateUnitSelects();
   if (typeof populatePpaDashboardFilters === 'function') populatePpaDashboardFilters();
 
-  // 2. View Charging Swap Transaction
+  // 2. View Charging Swap Transaction (menjaga filteredList tetap ter-update)
   if (typeof renderMainTable === 'function') renderMainTable();
   if (typeof updateSummaryCard === 'function') updateSummaryCard();
 
-  // 3. View History Daily
-  if (typeof renderHistoryDaily === 'function') renderHistoryDaily();
+  // 3. Render view lain hanya jika sedang tampil agar boot/refresh tidak berat
+  const isVisible = id => {
+    const el = document.getElementById(id);
+    return el && el.style.display !== 'none';
+  };
 
-  // 4. View Problem & Downtime Log
-  if (typeof renderProblemTable === 'function') renderProblemTable();
-
-  // 5. View Swap Schedule & Queue
-  if (typeof renderScheduleTable === 'function') renderScheduleTable();
-  if (typeof updateScheduleSummaryMetrics === 'function') updateScheduleSummaryMetrics();
-
-  // 6. View Visual Analytics & KPI
-  if (typeof updatePpaExecutiveDashboard === 'function') updatePpaExecutiveDashboard();
-
-  // 7. View Populasi Unit
-  if (typeof renderUnitTable === 'function') renderUnitTable();
-  if (typeof renderArmadaGrid === 'function') renderArmadaGrid();
-
-  // 8. View Database Manager
-  if (typeof renderDbSwapsTable === 'function') renderDbSwapsTable();
-  if (typeof renderDbUsersTable === 'function') renderDbUsersTable();
-  if (typeof renderDbProblemsTable === 'function') renderDbProblemsTable();
-  if (typeof renderDbSchedulesTable === 'function') renderDbSchedulesTable();
-  if (typeof renderDbUnitsTable === 'function') renderDbUnitsTable();
-  if (typeof updateDbSummaryMetrics === 'function') updateDbSummaryMetrics();
-  if (typeof recalculateBackupDataPreview === 'function') recalculateBackupDataPreview();
+  if (isVisible('viewHistoryDaily') && typeof renderHistoryDaily === 'function') renderHistoryDaily();
+  if (isVisible('viewProblemLog') && typeof renderProblemTable === 'function') renderProblemTable();
+  if (isVisible('viewSwapSchedule') && typeof renderScheduleTable === 'function') renderScheduleTable();
+  if (isVisible('viewAnalyticsDashboard') && typeof updatePpaExecutiveDashboard === 'function') updatePpaExecutiveDashboard();
+  if (isVisible('viewPopulasiUnit')) {
+    if (typeof renderUnitTable === 'function') renderUnitTable();
+    if (typeof renderArmadaGrid === 'function') renderArmadaGrid();
+  }
+  if (isVisible('viewDatabaseManager')) {
+    if (typeof renderDbSwapsTable === 'function') renderDbSwapsTable();
+    if (typeof renderDbUsersTable === 'function') renderDbUsersTable();
+    if (typeof renderDbProblemsTable === 'function') renderDbProblemsTable();
+    if (typeof renderDbSchedulesTable === 'function') renderDbSchedulesTable();
+    if (typeof renderDbUnitsTable === 'function') renderDbUnitsTable();
+    if (typeof updateDbSummaryMetrics === 'function') updateDbSummaryMetrics();
+  }
   if (typeof window.updateDbStorageUI === 'function') window.updateDbStorageUI();
 };
 
@@ -17751,6 +18013,7 @@ const gasSync = {
 
   _processResult: function(result) {
     if (!result) return;
+    window.invalidateOnDemandViewCaches && window.invalidateOnDemandViewCaches();
     if (Array.isArray(result.swaps)) {
       swapsData = result.swaps.filter(s => s && (s.unit || s.date)).map((s, idx) => {
         const rawSch = s.timeSch || '-';
@@ -17770,6 +18033,7 @@ const gasSync = {
         swapsData.sort(sortTransactionsLatestFirst);
       }
       window.swapsData = swapsData;
+      window._recentSwaps500 = swapsData;
     }
     if (Array.isArray(result.problems)) {
       problemsData = result.problems;
@@ -17790,19 +18054,20 @@ const gasSync = {
     if (Array.isArray(result.schedules)) {
       schedulesData = result.schedules;
       window.schedulesData = schedulesData;
+      window._recentSchedules600 = schedulesData;
     }
     if (result.users && result.users.length > 0) {
       if (typeof window.saveAppUsers === 'function') window.saveAppUsers(result.users, false);
     }
     window._gasDataLoaded = true;
-    gasSync._showSyncBadge(result.source === 'supabase' || result.source === 'cache' ? 'Terhubung ke Supabase Cloud' : 'Terhubung ke Google Sheets', 'success');
+    gasSync._showSyncBadge(result.source === 'supabase' || result.source === 'cache' ? 'Terhubung ke Supabase (500 Terbaru)' : 'Terhubung ke Google Sheets', 'success');
     if (typeof window.syncAndRenderAllViews === 'function') {
       window.syncAndRenderAllViews();
     }
   },
 
   /**
-   * Load semua data dari Supabase (Utama + IndexedDB Delta Cache agar reload sangat cepat)
+   * Load 500 data terbaru dari Supabase (Mode Ringan) + on-demand filter query
    * Otomatis fallback ke Google Sheets jika jaringan Supabase terputus
    */
   loadAll: function(onComplete, retryCount) {
@@ -17821,7 +18086,7 @@ const gasSync = {
       cbs.forEach(cb => { try { cb(ok); } catch (e) {} });
     };
 
-    gasSync._showSyncBadge('⏳ Memuat data dari Supabase...', 'loading');
+    gasSync._showSyncBadge('⏳ Memuat 500 data terbaru...', 'loading');
 
     // Flush antrean mirror Google Sheets di belakang layar
     setTimeout(() => { gasSync._flushMirrorQueue(); }, 800);
@@ -17832,10 +18097,6 @@ const gasSync = {
         function(cachedResult) {
           fastRendered = true;
           gasSync._processResult(cachedResult);
-        },
-        function(fullArchiveResult) {
-          // Diam-diam lengkapi arsip penuh di memori setelah layar sudah siap dipakai
-          gasSync._processResult(fullArchiveResult);
         }
       )
       .then(function(result) {
@@ -17910,6 +18171,8 @@ const gasSync = {
           rec.id = res.id || rec.id;
           rec._noBaris = Number(res.noBaris || 0);
           rec._sheetRow = Number(res.noBaris || 0);
+          if (typeof window._sbTotalSwapsCount === 'number') window._sbTotalSwapsCount++;
+          window.VoltSupabase.invalidateQueryCache && window.VoltSupabase.invalidateQueryCache();
           gasSync._showSyncBadge('Tersimpan di Supabase', 'success');
           if (typeof callback === 'function') callback(res);
           // Diam-diam kirim salinan ke Google Sheets di belakang layar
@@ -17963,6 +18226,8 @@ const gasSync = {
 
     window.VoltSupabase.deleteSwap(id, meta)
       .then(function(res) {
+        if (typeof window._sbTotalSwapsCount === 'number' && window._sbTotalSwapsCount > 0) window._sbTotalSwapsCount--;
+        window.VoltSupabase.invalidateQueryCache && window.VoltSupabase.invalidateQueryCache();
         gasSync._showSyncBadge('Dihapus dari Supabase', 'success');
         if (typeof callback === 'function') callback(res);
         // Diam-diam hapus baris yang sama dari Google Sheets
@@ -19744,12 +20009,18 @@ function initTableControls() {
     });
   }
 
-  // Live Table Search
+  // Live Table Search (+ tekan Enter untuk cari ke seluruh Supabase)
   const searchInput = document.getElementById('inputTableSearch');
   if (searchInput) {
     searchInput.addEventListener('input', () => {
       currentPage = 1;
       renderMainTable();
+    });
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        window.applyMainTableOnDemandFilter && window.applyMainTableOnDemandFilter(true);
+      }
     });
   }
 
@@ -19764,13 +20035,63 @@ function initTableControls() {
     }
   });
 
+  window.applyMainTableOnDemandFilter = async function(forceServerSearch = false) {
+    const startVal = (document.getElementById('filterStartDate')?.value || '').trim();
+    const endVal = (document.getElementById('filterEndDate')?.value || '').trim();
+    const shiftVal = document.getElementById('filterShiftSelect')?.value || 'ALL';
+    const searchVal = (document.getElementById('inputTableSearch')?.value || '').trim();
+    const btnShow = document.getElementById('btnApplySearchFilter');
+
+    const needRemoteDate = !!(startVal || endVal) && (
+      !window.VoltSupabase ||
+      typeof window.VoltSupabase.isRangeCoveredByRecentSwaps !== 'function' ||
+      !window.VoltSupabase.isRangeCoveredByRecentSwaps(startVal)
+    );
+    const needRemoteSearch = forceServerSearch && !!searchVal;
+
+    if ((needRemoteDate || needRemoteSearch) && window.VoltSupabase && typeof window.VoltSupabase.querySwaps === 'function') {
+      const origTxt = btnShow ? btnShow.textContent : 'Show';
+      if (btnShow) { btnShow.disabled = true; btnShow.textContent = 'Memuat...'; }
+      gasSync && gasSync._showSyncBadge && gasSync._showSyncBadge('⏳ Menarik data filter dari Supabase...', 'loading');
+      try {
+        const rows = await window.VoltSupabase.querySwaps({
+          startDate: startVal,
+          endDate: endVal,
+          shift: shiftVal !== 'ALL' ? shiftVal : '',
+          search: needRemoteSearch && !startVal && !endVal ? searchVal : ''
+        });
+        window._mainTableRemoteSwaps = {
+          key: JSON.stringify({ startVal, endVal, shiftVal, searchVal: needRemoteSearch ? searchVal : '' }),
+          label: (startVal || endVal) ? `${startVal || 'Awal'} s/d ${endVal || 'Akhir'}` : `Cari "${searchVal}"`,
+          rows
+        };
+        currentPage = 1;
+        renderMainTable();
+        updateSummaryCard();
+        gasSync && gasSync._showSyncBadge && gasSync._showSyncBadge(`Supabase Filter: ${rows.length} transaksi`, 'success');
+        showToast(`Ditemukan ${rows.length.toLocaleString('id-ID')} transaksi dari Supabase.`, 'success');
+        return rows;
+      } catch (err) {
+        console.warn('Query filter Supabase gagal:', err);
+        showToast('Gagal tarik filter dari Supabase: ' + (err.message || err), 'warning');
+      } finally {
+        if (btnShow) { btnShow.disabled = false; btnShow.textContent = origTxt; }
+      }
+    } else {
+      window._mainTableRemoteSwaps = null;
+      currentPage = 1;
+      renderMainTable();
+      updateSummaryCard();
+      showToast('Filter diterapkan', 'success');
+    }
+    return null;
+  };
+
   // Searching Form Filter
   const btnShow = document.getElementById('btnApplySearchFilter');
   if (btnShow) {
     btnShow.addEventListener('click', () => {
-      currentPage = 1;
-      renderMainTable();
-      showToast("Filter pencarian diterapkan", "success");
+      window.applyMainTableOnDemandFilter(true);
     });
   }
 
@@ -19787,11 +20108,13 @@ function initTableControls() {
       if (shiftEl) shiftEl.value = 'ALL';
       if (locEl) locEl.value = 'ALL';
       if (searchEl) searchEl.value = '';
+      window._mainTableRemoteSwaps = null;
       mainSortColumn = 'latest';
       mainSortDirection = 'desc';
       currentPage = 1;
       renderMainTable();
-      showToast("Filter pencarian direset", "info");
+      updateSummaryCard();
+      showToast("Filter direset ke 500 transaksi terbaru", "info");
     });
   }
 
@@ -20605,9 +20928,12 @@ function initTableControls() {
     formEdit.addEventListener('submit', (e) => {
       e.preventDefault();
       const id = document.getElementById('editId').value;
-      const rec = swapsData.find(s => s.id === id);
+      const rec = (typeof window.findSwapByIdAny === 'function') ? window.findSwapByIdAny(id) : swapsData.find(s => s.id === id);
       if (rec) {
-        rec.date = formatDateDisplay(document.getElementById('editDate').value);
+        const rawEditDate = document.getElementById('editDate').value;
+        rec.date = (window.VoltSupabase && typeof window.VoltSupabase.normalizeSwapDateISO === 'function')
+          ? window.VoltSupabase.normalizeSwapDateISO(rawEditDate)
+          : formatDateDisplay(rawEditDate);
         rec.shift = document.getElementById('editShift').value;
         rec.location = document.getElementById('editLocation').value;
         rec.swapStation = document.getElementById('editSwapStation')?.value || (rec.location === 'ROOM A2' ? 'SWAP 02' : 'SWAP 01');
@@ -20622,6 +20948,7 @@ function initTableControls() {
         rec.problemRemark = document.getElementById('editRemark').value;
         rec.operationalMode = (rec.timeSch && rec.timeSch !== '-' && rec.statusRemark !== 'Non-Schedule') ? 'SCHEDULE' : 'NON SCHEDULE';
 
+        if (typeof window.updateSwapInAllPools === 'function') window.updateSwapInAllPools(rec);
         persistData();
         if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
           VoltFirebase.updateSwap(id, rec);
@@ -20644,15 +20971,19 @@ function initTableControls() {
     btnDelete.addEventListener('click', () => {
       if (deleteRecordTargetId) {
         const idToDelete = deleteRecordTargetId;
-        const targetRec = deleteRecordTargetObj || (swapsData || []).find(s => s && String(s.id).trim() === String(idToDelete).trim()) || null;
+        const targetRec = deleteRecordTargetObj || ((typeof window.findSwapByIdAny === 'function') ? window.findSwapByIdAny(idToDelete) : (swapsData || []).find(s => s && String(s.id).trim() === String(idToDelete).trim())) || null;
         const originalBtnHtml = btnDelete.innerHTML;
 
         btnDelete.disabled = true;
         btnDelete.innerHTML = '⏳ Menghapus dari database...';
 
         // 1. Optimistic local in-memory filter
-        swapsData = (swapsData || []).filter(s => String(s.id).trim() !== String(idToDelete).trim());
-        window.swapsData = swapsData;
+        if (typeof window.removeSwapFromAllPools === 'function') {
+          window.removeSwapFromAllPools(idToDelete);
+        } else {
+          swapsData = (swapsData || []).filter(s => String(s.id).trim() !== String(idToDelete).trim());
+          window.swapsData = swapsData;
+        }
         persistData();
         renderMainTable();
         updateSummaryCard();
@@ -20740,9 +21071,6 @@ function updateMainTableSortIcons() {
 }
 
 function renderMainTable() {
-  if (typeof window.syncIntelligenceData === 'function') {
-    window.syncIntelligenceData();
-  }
   const tbody = document.getElementById('mainTableBody');
   if (!tbody) return;
 
@@ -20752,7 +21080,11 @@ function renderMainTable() {
   const filterStart = document.getElementById('filterStartDate')?.value || '';
   const filterEnd = document.getElementById('filterEndDate')?.value || '';
 
-  filteredList = swapsData.filter(item => {
+  const activeSourceSwaps = (window._mainTableRemoteSwaps && Array.isArray(window._mainTableRemoteSwaps.rows))
+    ? window._mainTableRemoteSwaps.rows
+    : (swapsData || []);
+
+  filteredList = activeSourceSwaps.filter(item => {
     // 1. Search All Fields yang tampil di riwayat transaksi
     let matchSearch = true;
     if (searchQuery) {
@@ -20937,18 +21269,27 @@ function renderMainTable() {
   const endIdx = Math.min(startIdx + entriesPerPage, totalRecords);
   const infoEl = document.getElementById('tableRecordInfo');
   if (infoEl) {
-    infoEl.textContent = totalRecords > 0 ? `Showing ${startIdx + 1} to ${endIdx} of ${totalRecords} entries` : 'No entries found';
+    const isRemote = !!(window._mainTableRemoteSwaps && Array.isArray(window._mainTableRemoteSwaps.rows));
+    const totalDb = Number(window._sbTotalSwapsCount || 0);
+    const scopeNote = isRemote
+      ? ` • Sumber: Query Supabase (${window._mainTableRemoteSwaps.label})`
+      : (totalDb > (swapsData || []).length ? ` • Mode Ringan: 500 terbaru dari ${totalDb.toLocaleString('id-ID')} total (pakai Start/End + Show untuk tarik arsip)` : '');
+    infoEl.textContent = (totalRecords > 0 ? `Showing ${startIdx + 1} to ${endIdx} of ${totalRecords} entries` : 'No entries found') + scopeNote;
   }
 
   tbody.innerHTML = '';
 
   if (pageItems.length === 0) {
-    if (swapsData.length > 0) {
+    if (activeSourceSwaps.length > 0) {
+      const hasSearchWithoutDate = !!searchQuery && !filterStart && !filterEnd && !(window._mainTableRemoteSwaps && window._mainTableRemoteSwaps.rows);
       tbody.innerHTML = `<tr><td colspan="18" style="text-align:center; padding: 25px; color:#475569;">
-        <div style="font-weight: 600; margin-bottom: 8px; font-size: 13px;">Ditemukan ${swapsData.length} transaksi di database, namun terfilter oleh kriteria pencarian / tanggal (${filterStart || 'Semua'} s/d ${filterEnd || 'Semua'}).</div>
-        <button type="button" class="btn-show" onclick="document.getElementById('btnResetSearchFilter').click()" style="background:#2563eb; color:#fff; border-color:#1d4ed8; padding: 6px 14px; font-size: 12px; cursor: pointer; border-radius: 6px;">
-          <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Reset Filter &amp; Tampilkan Semua Transaksi (${swapsData.length} Data)
-        </button>
+        <div style="font-weight: 600; margin-bottom: 8px; font-size: 13px;">Tidak ditemukan transaksi yang cocok di ${activeSourceSwaps.length} data aktif (${filterStart || '500 Terbaru'} s/d ${filterEnd || 'Sekarang'}).</div>
+        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+          ${hasSearchWithoutDate ? `<button type="button" class="btn-show" onclick="window.applyMainTableOnDemandFilter && window.applyMainTableOnDemandFilter(true)" style="background:#059669; color:#fff; border-color:#047857; padding: 6px 14px; font-size: 12px; cursor: pointer; border-radius: 6px;">Cari "${searchQuery}" di Seluruh Database Supabase</button>` : ''}
+          <button type="button" class="btn-show" onclick="document.getElementById('btnResetSearchFilter').click()" style="background:#2563eb; color:#fff; border-color:#1d4ed8; padding: 6px 14px; font-size: 12px; cursor: pointer; border-radius: 6px;">
+            <svg class="svg-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Reset Filter (500 Terbaru)
+          </button>
+        </div>
       </td></tr>`;
     } else {
       tbody.innerHTML = `<tr><td colspan="18" style="text-align:center; padding: 25px; color:#888;">Tidak ada data transaksi di database.</td></tr>`;
@@ -21119,7 +21460,7 @@ function renderPagination(totalPages) {
 // =============================================================================
 
 window.previewRecord = function(id) {
-  const rec = swapsData.find(s => s.id === id);
+  const rec = (typeof window.findSwapByIdAny === 'function') ? window.findSwapByIdAny(id) : swapsData.find(s => s.id === id);
   if (!rec) return;
 
   const formattedTxId = String(rec.id || '').includes('DA01') ? rec.id : `DA01/CHG/2026/SWAP/${String(rec.id || '').replace('SWP-', '')}`;
@@ -21145,7 +21486,7 @@ window.previewRecord = function(id) {
 };
 
 window.editRecord = function(id) {
-  const rec = swapsData.find(s => s.id === id);
+  const rec = (typeof window.findSwapByIdAny === 'function') ? window.findSwapByIdAny(id) : swapsData.find(s => s.id === id);
   if (!rec) return;
 
   populateUnitSelects();
@@ -21153,7 +21494,9 @@ window.editRecord = function(id) {
   document.getElementById('editId').value = rec.id;
   
   let formattedDate = '2026-09-11';
-  if (rec.date && rec.date.includes('/')) {
+  if (rec.date && /^\d{4}-\d{2}-\d{2}$/.test(String(rec.date).trim())) {
+    formattedDate = String(rec.date).trim();
+  } else if (rec.date && rec.date.includes('/')) {
     const p = rec.date.split('/');
     if (p.length === 3) formattedDate = `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
   }
@@ -21193,7 +21536,7 @@ window.editRecord = function(id) {
 let deleteRecordTargetObj = null;
 window.deletePrompt = function(id) {
   deleteRecordTargetId = id;
-  deleteRecordTargetObj = (swapsData || []).find(s => s && String(s.id).trim() === String(id).trim()) || null;
+  deleteRecordTargetObj = ((typeof window.findSwapByIdAny === 'function') ? window.findSwapByIdAny(id) : (swapsData || []).find(s => s && String(s.id).trim() === String(id).trim())) || null;
   const formattedTxId = id.includes('DA01') ? id : `DA01/CHG/2026/SWAP/${id.replace('SWP-', '')}`;
   document.getElementById('delIdText').textContent = formattedTxId;
   openModal('modalDelete');
@@ -21769,12 +22112,29 @@ window.executeExportDataInputExcel = executeExportDataInputExcel;
 function showExportNoFilterReminderModal(allSwaps) {
   const modalEl = document.getElementById('modalExportNoFilterAlert');
   const todayStr = new Date().toISOString().slice(0, 10);
+  const fullTotalCount = Math.max(Number(window._sbTotalSwapsCount || 0), (allSwaps && allSwaps.length ? allSwaps.length : 0));
+  const countStr = fullTotalCount.toLocaleString('id-ID');
+
+  const doFullExport = async () => {
+    let rowsToExport = allSwaps;
+    if (window.VoltSupabase && typeof window.VoltSupabase.fetchAllSwapsFull === 'function' && fullTotalCount > (allSwaps ? allSwaps.length : 0)) {
+      showToast(`Mengunduh seluruh arsip database (${countStr} transaksi) dari Supabase...`, "info");
+      try {
+        rowsToExport = await window.VoltSupabase.fetchAllSwapsFull();
+      } catch (e) {
+        console.warn('Fallback export local swaps:', e);
+      }
+    } else {
+      showToast(`Mengunduh seluruh database (${countStr} transaksi)...`, "info");
+    }
+    executeExportDataInputExcel(rowsToExport, `DATA_INPUT_Charging_Swap_FULL_DATABASE_${todayStr}.xlsx`);
+  };
+
   if (!modalEl) {
-    executeExportDataInputExcel(allSwaps, `DATA_INPUT_Charging_Swap_FULL_DATABASE_${todayStr}.xlsx`);
+    doFullExport();
     return;
   }
 
-  const countStr = (allSwaps && allSwaps.length ? allSwaps.length : 0).toLocaleString('id-ID');
   const txtTotal = document.getElementById('txtNoFilterTotalCount');
   if (txtTotal) txtTotal.textContent = countStr;
 
@@ -21814,15 +22174,14 @@ function showExportNoFilterReminderModal(allSwaps) {
   if (btnConfirm) {
     btnConfirm.onclick = function() {
       closeModal('modalExportNoFilterAlert');
-      showToast(`Mengunduh seluruh database (${countStr} transaksi)...`, "info");
-      executeExportDataInputExcel(allSwaps, `DATA_INPUT_Charging_Swap_FULL_DATABASE_${todayStr}.xlsx`);
+      doFullExport();
     };
   }
 
   openModal('modalExportNoFilterAlert');
 }
 
-function exportFullCSV() {
+async function exportFullCSV() {
   const allSwaps = (typeof window.swapsData !== 'undefined' && Array.isArray(window.swapsData) && window.swapsData.length > 0)
     ? window.swapsData
     : (typeof swapsData !== 'undefined' ? swapsData : []);
@@ -21840,13 +22199,21 @@ function exportFullCSV() {
   const endVal = document.getElementById('filterEndDate')?.value || '';
   const isFilterActive = !!(searchVal || (shiftVal !== 'ALL') || (locVal !== 'ALL') || startVal || endVal);
 
-  const activeFilteredList = (typeof window.filteredList !== 'undefined' && Array.isArray(window.filteredList))
-    ? window.filteredList
-    : ((typeof filteredList !== 'undefined' && Array.isArray(filteredList)) ? filteredList : []);
-
   // 1. KASUS JIKA FILTER SEDANG DIAKTIFKAN:
-  //    LANGSUNG EKSPOR DATA HASIL FILTER DALAM 1 KLIK (TANPA POPUP/MODAL SAMA SEKALI!)
+  //    Jika tanggal berada di luar 500 baris lokal dan belum ditarik, tarik dulu dari Supabase!
   if (isFilterActive) {
+    const needRemote = !!(startVal || endVal) &&
+      window.VoltSupabase && typeof window.VoltSupabase.isRangeCoveredByRecentSwaps === 'function' &&
+      !window.VoltSupabase.isRangeCoveredByRecentSwaps(startVal) &&
+      !(window._mainTableRemoteSwaps && window._mainTableRemoteSwaps.key === JSON.stringify({ startVal, endVal, shiftVal, searchVal: '' }));
+    if (needRemote && typeof window.applyMainTableOnDemandFilter === 'function') {
+      await window.applyMainTableOnDemandFilter(false);
+    }
+
+    const activeFilteredList = (typeof window.filteredList !== 'undefined' && Array.isArray(window.filteredList))
+      ? window.filteredList
+      : ((typeof filteredList !== 'undefined' && Array.isArray(filteredList)) ? filteredList : []);
+
     if (activeFilteredList.length === 0) {
       showToast("Tidak ada data transaksi yang cocok dengan kriteria filter saat ini!", "warning");
       return;
@@ -24007,10 +24374,12 @@ function getIsoWeek(dateStr) {
 }
 
 function populatePpaDashboardFilters() {
-  const sourceSwaps = (window.swapsData && window.swapsData.length > 0) ? window.swapsData : ((typeof swapsData !== 'undefined' && Array.isArray(swapsData)) ? swapsData : []);
+  const sourceSwaps = (window._ppaRemoteSwaps && Array.isArray(window._ppaRemoteSwaps.rows) && window._ppaRemoteSwaps.rows.length > 0)
+    ? window._ppaRemoteSwaps.rows
+    : ((window.swapsData && window.swapsData.length > 0) ? window.swapsData : ((typeof swapsData !== 'undefined' && Array.isArray(swapsData)) ? swapsData : []));
   const sourceFleet = (window.fleetUnits && window.fleetUnits.length > 0) ? window.fleetUnits : ((typeof fleetUnits !== 'undefined' && Array.isArray(fleetUnits)) ? fleetUnits : []);
 
-  // 1. Populate Unit Filter (menggabungkan fleetUnits dan data aktual swapsData)
+  // 1. Populate Unit Filter
   const unitSelect = document.getElementById('ppaFilterUnit');
   if (unitSelect) {
     const prev = unitSelect.value || 'ALL';
@@ -24039,12 +24408,19 @@ function populatePpaDashboardFilters() {
     unitSelect.value = prev;
   }
 
-  // 2. Populate Week Filter dynamically from actual swapsData
+  // 2. Populate Week Filter: sertakan seluruh Week dari awal arsip (2026-10-01) hingga minggu berjalan
   const weekSelect = document.getElementById('ppaFilterWeek');
   if (weekSelect) {
     const prevWeek = weekSelect.value || 'ALL';
-    const distinctWeeks = Array.from(new Set(sourceSwaps.map(s => getIsoWeek(s.date || s.dateDisplay)).filter(Boolean)));
-    distinctWeeks.sort((a, b) => b.localeCompare(a));
+    const weekSet = new Set(sourceSwaps.map(s => getIsoWeek(s.date || s.dateDisplay)).filter(Boolean));
+    const startW = getIsoWeek('2026-10-01') || 'W40';
+    const endW = getIsoWeek(new Date().toISOString().slice(0, 10)) || 'W52';
+    const wStartNum = parseInt(startW.replace(/\D/g, ''), 10) || 40;
+    const wEndNum = parseInt(endW.replace(/\D/g, ''), 10) || 52;
+    for (let w = wStartNum; w <= wEndNum; w++) {
+      weekSet.add('W' + String(w).padStart(2, '0'));
+    }
+    const distinctWeeks = Array.from(weekSet).sort((a, b) => b.localeCompare(a));
     weekSelect.innerHTML = '<option value="ALL">Semua Week</option>';
     distinctWeeks.forEach(w => {
       const opt = document.createElement('option');
@@ -24055,7 +24431,7 @@ function populatePpaDashboardFilters() {
     weekSelect.value = prevWeek;
   }
 
-  // 3. Populate Problem Filter from actual data
+  // 3. Populate Problem Filter
   const probSelect = document.getElementById('ppaFilterProblem');
   if (probSelect) {
     const prevProb = probSelect.value || 'ALL';
@@ -24071,6 +24447,85 @@ function populatePpaDashboardFilters() {
     probSelect.value = prevProb;
   }
 }
+
+function updatePpaDataSourceBadge(customText, isRemote) {
+  const badge = document.getElementById('ppaDataSourceBadge');
+  if (!badge) return;
+  if (customText) {
+    badge.textContent = customText;
+    badge.style.background = isRemote ? '#ecfdf5' : '#f0f9ff';
+    badge.style.color = isRemote ? '#047857' : '#0369a1';
+    badge.style.borderColor = isRemote ? '#a7f3d0' : '#bae6fd';
+    return;
+  }
+  if (window._ppaRemoteSwaps && Array.isArray(window._ppaRemoteSwaps.rows)) {
+    badge.textContent = `Supabase: ${window._ppaRemoteSwaps.rows.length.toLocaleString('id-ID')} Data (${window._ppaRemoteSwaps.label})`;
+    badge.style.background = '#ecfdf5';
+    badge.style.color = '#047857';
+    badge.style.borderColor = '#a7f3d0';
+  } else {
+    badge.textContent = '500 Terbaru (Ringan)';
+    badge.style.background = '#f0f9ff';
+    badge.style.color = '#0369a1';
+    badge.style.borderColor = '#bae6fd';
+  }
+}
+
+window.applyPpaOnDemandFilter = async function(options = {}) {
+  const startDate = document.getElementById('ppaFilterDateStart')?.value || '';
+  const endDate = document.getElementById('ppaFilterDateEnd')?.value || '';
+  const weekVal = document.getElementById('ppaFilterWeek')?.value || 'ALL';
+  const explicitAll = !!options.explicitAll;
+
+  let effStart = startDate;
+  if (!effStart && weekVal !== 'ALL' && window.VoltSupabase && typeof window.VoltSupabase.isoWeekToRange === 'function') {
+    const wr = window.VoltSupabase.isoWeekToRange(weekVal);
+    if (wr) effStart = wr.startDate;
+  }
+
+  const covered = !explicitAll && (
+    (!effStart && !endDate && weekVal === 'ALL') ||
+    (window.VoltSupabase && typeof window.VoltSupabase.isRangeCoveredByRecentSwaps === 'function' && window.VoltSupabase.isRangeCoveredByRecentSwaps(effStart))
+  );
+
+  if (covered || !window.VoltSupabase || typeof window.VoltSupabase.querySwaps !== 'function') {
+    if (!effStart && !endDate && weekVal === 'ALL' && !explicitAll) {
+      window._ppaRemoteSwaps = null;
+    }
+    updatePpaDataSourceBadge();
+    ppaExecPage = 1;
+    updatePpaExecutiveDashboard();
+    return;
+  }
+
+  const reqKey = JSON.stringify({ startDate, endDate, weekVal, explicitAll });
+  if (window._ppaRemoteSwaps && window._ppaRemoteSwaps.key === reqKey) {
+    updatePpaDataSourceBadge();
+    ppaExecPage = 1;
+    updatePpaExecutiveDashboard();
+    return;
+  }
+
+  updatePpaDataSourceBadge('⏳ Menarik data dari Supabase...', false);
+  try {
+    const rows = await window.VoltSupabase.querySwaps({
+      startDate,
+      endDate,
+      week: weekVal,
+      fetchAll: explicitAll
+    });
+    const label = explicitAll ? 'Semua Data DB' : (weekVal !== 'ALL' ? weekVal : `${startDate || 'Awal'} s/d ${endDate || 'Akhir'}`);
+    window._ppaRemoteSwaps = { key: reqKey, label, rows };
+    populatePpaDashboardFilters();
+    updatePpaDataSourceBadge();
+    ppaExecPage = 1;
+    updatePpaExecutiveDashboard();
+  } catch (err) {
+    console.warn('Query Visual KPI Supabase gagal:', err);
+    updatePpaDataSourceBadge('Gagal tarik Supabase (Pakai data lokal)', false);
+    updatePpaExecutiveDashboard();
+  }
+};
 
 function initPpaDashboardControls() {
   if (ppaDashboardInitialized) {
@@ -24102,9 +24557,11 @@ function initPpaDashboardControls() {
       const pAll = document.getElementById('ppaPresetAll');
       if (pAll) pAll.classList.add('active');
 
+      window._ppaRemoteSwaps = null;
+      updatePpaDataSourceBadge();
       ppaExecPage = 1;
       updatePpaExecutiveDashboard();
-      if (typeof showToast === 'function') showToast('Filter dashboard di-reset ke Semua Data!', 'info');
+      if (typeof showToast === 'function') showToast('Filter dashboard di-reset ke 500 transaksi terbaru!', 'info');
     });
   }
 
@@ -24118,6 +24575,8 @@ function initPpaDashboardControls() {
           const dEnd = document.getElementById('ppaFilterDateEnd');
           if (dStart) dStart.value = '';
           if (dEnd) dEnd.value = '';
+          window.applyPpaOnDemandFilter({ explicitAll: false });
+          return;
         }
         ppaExecPage = 1;
         updatePpaExecutiveDashboard();
@@ -24128,6 +24587,13 @@ function initPpaDashboardControls() {
   // Date range inputs listener (Dari & Sampai)
   const dateStartEl = document.getElementById('ppaFilterDateStart');
   const dateEndEl = document.getElementById('ppaFilterDateEnd');
+  let _ppaDateTimer = null;
+  const triggerPpaDateFetch = () => {
+    clearTimeout(_ppaDateTimer);
+    _ppaDateTimer = setTimeout(() => {
+      window.applyPpaOnDemandFilter({ explicitAll: false });
+    }, 180);
+  };
   if (dateStartEl) {
     dateStartEl.addEventListener('change', () => {
       if (dateStartEl.value && dateEndEl && dateEndEl.value && dateStartEl.value > dateEndEl.value) {
@@ -24136,17 +24602,11 @@ function initPpaDashboardControls() {
       if (dateEndEl) dateEndEl.min = dateStartEl.value || '';
       const wEl = document.getElementById('ppaFilterWeek');
       if (wEl && dateStartEl.value) wEl.value = 'ALL';
-      // Deactivate presets if custom date
       ['ppaPresetAll', 'ppaPresetToday', 'ppaPreset7d', 'ppaPresetMonth'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.remove('active');
       });
-      ppaExecPage = 1;
-      updatePpaExecutiveDashboard();
-    });
-    dateStartEl.addEventListener('input', () => {
-      ppaExecPage = 1;
-      updatePpaExecutiveDashboard();
+      triggerPpaDateFetch();
     });
   }
   if (dateEndEl) {
@@ -24161,12 +24621,7 @@ function initPpaDashboardControls() {
         const el = document.getElementById(id);
         if (el) el.classList.remove('active');
       });
-      ppaExecPage = 1;
-      updatePpaExecutiveDashboard();
-    });
-    dateEndEl.addEventListener('input', () => {
-      ppaExecPage = 1;
-      updatePpaExecutiveDashboard();
+      triggerPpaDateFetch();
     });
   }
 
@@ -24228,7 +24683,7 @@ window.setPpaDatePreset = function(preset) {
     const btn = document.getElementById('ppaPresetMonth');
     if (btn) btn.classList.add('active');
   } else {
-    // ALL
+    // ALL -> tarik semua arsip dari Supabase saat user mengklik chip "Semua Data"
     if (dStart) { dStart.value = ''; dStart.removeAttribute('max'); }
     if (dEnd) { dEnd.value = ''; dEnd.removeAttribute('min'); }
     const btn = document.getElementById('ppaPresetAll');
@@ -24238,12 +24693,12 @@ window.setPpaDatePreset = function(preset) {
   const wEl = document.getElementById('ppaFilterWeek');
   if (wEl && preset !== 'ALL') wEl.value = 'ALL';
 
-  ppaExecPage = 1;
-  updatePpaExecutiveDashboard();
+  window.applyPpaOnDemandFilter({ explicitAll: preset === 'ALL' });
 };
 
 function renderPpaExecutiveDashboard() {
   initPpaDashboardControls();
+  updatePpaDataSourceBadge();
   updatePpaExecutiveDashboard();
 }
 
@@ -24291,12 +24746,15 @@ const EV_COLORS = {
 };
 
 function updatePpaExecutiveDashboard() {
-  // 1. Sinkronisasi data dua arah antara lexical scope dan window global
-  const sourceSwaps = (window.swapsData && window.swapsData.length > 0)
+  // 1. Prioritaskan hasil filter Supabase jika ada, fallback ke jendela 500 terbaru
+  const baseLocalSwaps = (window.swapsData && window.swapsData.length > 0)
     ? window.swapsData
     : ((typeof swapsData !== 'undefined' && Array.isArray(swapsData) && swapsData.length > 0) ? swapsData : []);
-  if ((!swapsData || swapsData.length === 0) && sourceSwaps.length > 0) swapsData = sourceSwaps;
-  if ((!window.swapsData || window.swapsData.length === 0) && sourceSwaps.length > 0) window.swapsData = sourceSwaps;
+  const sourceSwaps = (window._ppaRemoteSwaps && Array.isArray(window._ppaRemoteSwaps.rows))
+    ? window._ppaRemoteSwaps.rows
+    : baseLocalSwaps;
+  if ((!swapsData || swapsData.length === 0) && baseLocalSwaps.length > 0) swapsData = baseLocalSwaps;
+  if ((!window.swapsData || window.swapsData.length === 0) && baseLocalSwaps.length > 0) window.swapsData = baseLocalSwaps;
 
   const sourceProblems = (window.problemsData && window.problemsData.length > 0)
     ? window.problemsData
@@ -27045,6 +27503,56 @@ let dailyGroupedList = [];
 let dailyExpandedUnit = null; // Only one unit can be expanded at a time
 let dailyControlsInitialized = false;
 
+window.applyDailyOnDemandFilter = async function(targetDateVal) {
+  const dailyDateEl = document.getElementById('dailyFilterDate');
+  const customDateEl = document.getElementById('dailyCustomDate');
+  const raw = targetDateVal || (dailyDateEl ? dailyDateEl.value : '');
+  if (!raw) {
+    renderHistoryDaily();
+    return;
+  }
+
+  const isAll = (raw === 'ALL');
+  const targetIso = isAll ? '' : ((window.VoltSupabase && typeof window.VoltSupabase.normalizeSwapDateISO === 'function')
+    ? window.VoltSupabase.normalizeSwapDateISO(raw)
+    : (parseDateComparable(raw) || raw));
+
+  if (customDateEl && targetIso) customDateEl.value = targetIso;
+
+  const covered = !isAll && window.VoltSupabase && typeof window.VoltSupabase.isRangeCoveredByRecentSwaps === 'function'
+    && window.VoltSupabase.isRangeCoveredByRecentSwaps(targetIso);
+
+  if (covered || !window.VoltSupabase || typeof window.VoltSupabase.querySwaps !== 'function') {
+    if (!isAll) window._dailyRemoteSwaps = null;
+    dailyCurrentPage = 1;
+    renderHistoryDaily();
+    return;
+  }
+
+  const badgeEl = document.getElementById('dailyDateTitleBadge');
+  if (badgeEl) badgeEl.textContent = '⏳ Menarik data dari Supabase...';
+  try {
+    const rows = await window.VoltSupabase.querySwaps(isAll ? { fetchAll: true } : { exactDate: targetIso });
+    window._dailyRemoteSwaps = { key: isAll ? 'ALL' : targetIso, rows };
+    if (dailyDateEl && !isAll && targetIso) {
+      let opt = Array.from(dailyDateEl.options).find(o => o.value === targetIso || parseDateComparable(o.value) === targetIso);
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = targetIso;
+        opt.textContent = typeof formatDateLabel === 'function' ? formatDateLabel(targetIso) : targetIso;
+        dailyDateEl.insertBefore(opt, dailyDateEl.firstChild);
+      }
+      dailyDateEl.value = opt.value;
+    }
+    dailyCurrentPage = 1;
+    renderHistoryDaily();
+  } catch (err) {
+    console.warn('Query History Daily Supabase gagal:', err);
+    showToast('Gagal tarik tanggal dari Supabase: ' + (err.message || err), 'warning');
+    renderHistoryDaily();
+  }
+};
+
 function initDailyHistoryControls() {
   if (dailyControlsInitialized) return;
   dailyControlsInitialized = true;
@@ -27052,12 +27560,26 @@ function initDailyHistoryControls() {
   const btnApply = document.getElementById('btnApplyDailyFilter');
   if (btnApply) {
     btnApply.addEventListener('click', () => {
-      dailyCurrentPage = 1;
-      renderHistoryDaily();
+      window.applyDailyOnDemandFilter();
     });
   }
 
-  ['dailyFilterDate', 'dailyFilterShift', 'dailyFilterLoc', 'dailyFilterFreq'].forEach(id => {
+  const dailyDateEl = document.getElementById('dailyFilterDate');
+  const customDateEl = document.getElementById('dailyCustomDate');
+  if (customDateEl) {
+    customDateEl.addEventListener('change', () => {
+      if (customDateEl.value) {
+        window.applyDailyOnDemandFilter(customDateEl.value);
+      }
+    });
+  }
+  if (dailyDateEl) {
+    dailyDateEl.addEventListener('change', () => {
+      window.applyDailyOnDemandFilter(dailyDateEl.value);
+    });
+  }
+
+  ['dailyFilterShift', 'dailyFilterLoc', 'dailyFilterFreq'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
       el.addEventListener('change', () => {
@@ -27109,7 +27631,7 @@ function renderHistoryDaily() {
   const dateBadge = document.getElementById('dailyDateTitleBadge');
   if (dateBadge) {
     if (selDate === 'ALL') {
-      dateBadge.textContent = 'Semua Tanggal (Akumulasi)';
+      dateBadge.textContent = 'Semua Tanggal (Akumulasi Supabase)';
     } else {
       const todayComp = typeof getTodayComparableDate === 'function' ? getTodayComparableDate() : '';
       const isToday = (todayComp && parseDateComparable(selDate) === todayComp);
@@ -27117,10 +27639,14 @@ function renderHistoryDaily() {
     }
   }
 
-  // Filter raw swaps
-  const sourceSwaps = (typeof window.swapsData !== 'undefined' && Array.isArray(window.swapsData) && window.swapsData.length > 0)
+  // Gunakan dataset hasil tarik Supabase jika aktif untuk tanggal tsb, else jendela 500 terbaru
+  const baseLocalSwaps = (typeof window.swapsData !== 'undefined' && Array.isArray(window.swapsData) && window.swapsData.length > 0)
     ? window.swapsData
     : (typeof swapsData !== 'undefined' ? swapsData : []);
+  const selCompKey = selDate === 'ALL' ? 'ALL' : (parseDateComparable(selDate) || selDate);
+  const sourceSwaps = (window._dailyRemoteSwaps && Array.isArray(window._dailyRemoteSwaps.rows) && window._dailyRemoteSwaps.key === selCompKey)
+    ? window._dailyRemoteSwaps.rows
+    : baseLocalSwaps;
   const filteredSwaps = sourceSwaps.filter(s => {
     if (selDate !== 'ALL') {
       const sComp = parseDateComparable(s.date);
@@ -28079,15 +28605,140 @@ window.populateScheduleDateFilter = populateScheduleDateFilter;
 
 window.setScheduleFilterToToday = function() {
   const selectDate = document.getElementById('filterScheduleDate');
+  const customDateEl = document.getElementById('scheduleCustomDate');
   scheduleFilterDate = 'TODAY';
   if (selectDate) selectDate.value = 'TODAY';
+  if (customDateEl) customDateEl.value = new Date().toISOString().slice(0, 10);
   scheduleCurrentPage = 1;
-  renderScheduleTable();
+  window.applyScheduleOnDemandFilter && window.applyScheduleOnDemandFilter('TODAY');
   const todayFormatted = (typeof getTodayDateFormatted === 'function') ? getTodayDateFormatted() : 'Hari Ini';
   showToast(`Menampilkan jadwal swap khusus ${todayFormatted}`, 'info');
 };
 
-function updateScheduleSummaryMetrics() {
+function buildSwapLookupByUnitShift(swapsList) {
+  const map = new Map();
+  (swapsList || []).forEach(sw => {
+    if (!sw) return;
+    const swUnit = String(sw.unit || '').replace(/^DT[- ]?/i, '').trim();
+    const swShift = String(sw.shift || '').replace(/[^0-9]/g, '') || '1';
+    if (!swUnit) return;
+    const swDateComp = (typeof parseDateComparable === 'function' && sw.date) ? parseDateComparable(sw.date) : null;
+    const swTime = (typeof normalizeScheduleTime === 'function') ? normalizeScheduleTime(sw.timeSch) : String(sw.timeSch || '');
+    const swLaterTime = (typeof normalizeScheduleTime === 'function') ? normalizeScheduleTime(sw.timeSch || sw.jamIn) : String(sw.timeSch || sw.jamIn || '');
+    const key = `${swUnit}|${swShift}`;
+    let bucket = map.get(key);
+    if (!bucket) { bucket = []; map.set(key, bucket); }
+    bucket.push({ sw, swUnit, swShift, swDateComp, swTime, swLaterTime });
+  });
+  return map;
+}
+
+function getActiveScheduleSourceAndSwaps() {
+  if (window._scheduleRemoteData && Array.isArray(window._scheduleRemoteData.schedules)) {
+    return {
+      schedules: window._scheduleRemoteData.schedules,
+      swaps: Array.isArray(window._scheduleRemoteData.swaps) ? window._scheduleRemoteData.swaps : (swapsData || [])
+    };
+  }
+  return {
+    schedules: schedulesData || [],
+    swaps: swapsData || []
+  };
+}
+
+window.applyScheduleOnDemandFilter = async function(explicitTarget) {
+  const selectDate = document.getElementById('filterScheduleDate');
+  const customDateEl = document.getElementById('scheduleCustomDate');
+  const raw = explicitTarget !== undefined ? explicitTarget : (scheduleFilterDate || (selectDate ? selectDate.value : 'ALL'));
+
+  if (!raw || raw === 'TODAY') {
+    const targetIso = new Date().toISOString().slice(0, 10);
+    if (customDateEl && raw === 'TODAY') customDateEl.value = targetIso;
+    const covered = window.VoltSupabase && typeof window.VoltSupabase.isRangeCoveredByRecentSchedules === 'function'
+      && window.VoltSupabase.isRangeCoveredByRecentSchedules(targetIso);
+    if (covered || !window.VoltSupabase || typeof window.VoltSupabase.querySchedules !== 'function') {
+      window._scheduleRemoteData = null;
+      scheduleCurrentPage = 1;
+      renderScheduleTable();
+      return;
+    }
+  }
+
+  const isAll = (raw === 'ALL');
+  const targetIso = isAll ? '' : (raw === 'TODAY'
+    ? new Date().toISOString().slice(0, 10)
+    : ((window.VoltSupabase && typeof window.VoltSupabase.normalizeSwapDateISO === 'function')
+        ? window.VoltSupabase.normalizeSwapDateISO(raw)
+        : (parseDateComparable(raw) || raw)));
+
+  if (!isAll && customDateEl && /^\d{4}-\d{2}-\d{2}$/.test(targetIso)) {
+    customDateEl.value = targetIso;
+  }
+
+  const coveredSch = !isAll && window.VoltSupabase && typeof window.VoltSupabase.isRangeCoveredByRecentSchedules === 'function'
+    && window.VoltSupabase.isRangeCoveredByRecentSchedules(targetIso);
+  const coveredSwaps = !isAll && window.VoltSupabase && typeof window.VoltSupabase.isRangeCoveredByRecentSwaps === 'function'
+    && window.VoltSupabase.isRangeCoveredByRecentSwaps(targetIso);
+
+  if (coveredSch && coveredSwaps) {
+    window._scheduleRemoteData = null;
+    scheduleCurrentPage = 1;
+    renderScheduleTable();
+    return;
+  }
+
+  if (!window.VoltSupabase || typeof window.VoltSupabase.querySchedules !== 'function') {
+    scheduleCurrentPage = 1;
+    renderScheduleTable();
+    return;
+  }
+
+  // Untuk "Semua Tanggal" saat baru boot, cukup tampilkan 600 terbaru tanpa force-download jika belum diminta eksplisit
+  if (isAll && explicitTarget === undefined) {
+    scheduleCurrentPage = 1;
+    renderScheduleTable();
+    return;
+  }
+
+  const reqKey = isAll ? 'ALL' : targetIso;
+  if (window._scheduleRemoteData && window._scheduleRemoteData.key === reqKey) {
+    scheduleCurrentPage = 1;
+    renderScheduleTable();
+    return;
+  }
+
+  const panelTitle = document.getElementById('schedulePanelTitle') || document.getElementById('panelScheduleTableTitle');
+  if (panelTitle) panelTitle.textContent = '⏳ Menarik data jadwal dari Supabase...';
+  try {
+    const [schRows, swapRows] = await Promise.all([
+      window.VoltSupabase.querySchedules(isAll ? { fetchAll: true } : { exactDate: targetIso }),
+      coveredSwaps
+        ? Promise.resolve(swapsData || [])
+        : window.VoltSupabase.querySwaps(isAll ? { fetchAll: true } : { exactDate: targetIso })
+    ]);
+    window._scheduleRemoteData = { key: reqKey, schedules: schRows, swaps: swapRows };
+    if (selectDate && !isAll && targetIso) {
+      const ddVal = window.VoltSupabase.toDdMmYyyyFromIso ? window.VoltSupabase.toDdMmYyyyFromIso(targetIso) : targetIso;
+      let opt = Array.from(selectDate.options).find(o => o.value === ddVal || parseDateComparable(o.value) === targetIso);
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = ddVal;
+        opt.textContent = ddVal;
+        selectDate.appendChild(opt);
+      }
+      selectDate.value = opt.value;
+      scheduleFilterDate = opt.value;
+    }
+    scheduleCurrentPage = 1;
+    renderScheduleTable();
+  } catch (err) {
+    console.warn('Query schedule Supabase gagal:', err);
+    showToast('Gagal tarik jadwal dari Supabase: ' + (err.message || err), 'warning');
+    renderScheduleTable();
+  }
+};
+
+function updateScheduleSummaryMetrics(preBuiltSwapMap) {
   const totalEl = document.getElementById('metricTotalSchedule');
   const totalSubEl = document.getElementById('metricTotalSub');
   const shift1El = document.getElementById('metricShift1Schedule');
@@ -28099,8 +28750,8 @@ function updateScheduleSummaryMetrics() {
   const modeSubEl = document.getElementById('metricModeSub');
   const cardMode = document.getElementById('cardScheduleModeToggle');
 
-  // Filter list target sesuai tanggal jika filter aktif
-  let targetList = schedulesData || [];
+  const src = getActiveScheduleSourceAndSwaps();
+  let targetList = src.schedules || [];
   if (scheduleFilterDate && scheduleFilterDate !== 'ALL') {
     let targetComp = scheduleFilterDate;
     if (targetComp === 'TODAY') {
@@ -28114,20 +28765,35 @@ function updateScheduleSummaryMetrics() {
     });
   }
 
-  const total = targetList.length;
-  const shift1 = targetList.filter(s => String(s.shift) === '1').length;
-  const shift2 = targetList.filter(s => String(s.shift) === '2').length;
+  const swapMap = preBuiltSwapMap || buildSwapLookupByUnitShift(src.swaps);
+  let total = targetList.length;
+  let shift1 = 0, shift2 = 0, swappedCount = 0, swappedShift1 = 0, swappedShift2 = 0;
 
-  // Swapped realization
-  const isSameDate = (sc, sw) => {
-    const scComp = (typeof parseDateComparable === 'function' && (sc.tanggal || sc.date)) ? parseDateComparable(sc.tanggal || sc.date) : null;
-    const swComp = (typeof parseDateComparable === 'function' && sw.date) ? parseDateComparable(sw.date) : null;
-    if (scComp && swComp) return scComp === swComp;
-    return true;
-  };
-  const swappedCount = targetList.filter(s => swapsData.some(sw => sw.unit === s.unit && String(sw.shift) === String(s.shift) && isSameDate(s, sw))).length;
-  const swappedShift1 = targetList.filter(s => String(s.shift) === '1' && swapsData.some(sw => sw.unit === s.unit && String(sw.shift) === '1' && isSameDate(s, sw))).length;
-  const swappedShift2 = targetList.filter(s => String(s.shift) === '2' && swapsData.some(sw => sw.unit === s.unit && String(sw.shift) === '2' && isSameDate(s, sw))).length;
+  for (let i = 0; i < total; i++) {
+    const s = targetList[i];
+    const sShift = String(s.shift || '').replace(/[^0-9]/g, '') || '1';
+    const sUnit = String(s.unit || '').replace(/^DT[- ]?/i, '').trim();
+    if (sShift === '1') shift1++;
+    else if (sShift === '2') shift2++;
+
+    const scComp = (typeof parseDateComparable === 'function' && (s.tanggal || s.date)) ? parseDateComparable(s.tanggal || s.date) : null;
+    const bucket = swapMap.get(`${sUnit}|${sShift}`);
+    let isSwapped = false;
+    if (bucket) {
+      for (let j = 0; j < bucket.length; j++) {
+        const entry = bucket[j];
+        if (!scComp || !entry.swDateComp || scComp === entry.swDateComp) {
+          isSwapped = true;
+          break;
+        }
+      }
+    }
+    if (isSwapped) {
+      swappedCount++;
+      if (sShift === '1') swappedShift1++;
+      else if (sShift === '2') swappedShift2++;
+    }
+  }
   const pctRealized = total > 0 ? Math.round((swappedCount / total) * 100) : 0;
 
   if (totalEl) totalEl.textContent = `${total} Unit`;
@@ -28173,6 +28839,7 @@ function initScheduleModule() {
   }
   const selectPerPage = document.getElementById('selectSchedulePerPage');
   const selectDate = document.getElementById('filterScheduleDate');
+  const customDate = document.getElementById('scheduleCustomDate');
   const selectShift = document.getElementById('filterScheduleShift');
   const inputSearch = document.getElementById('inputScheduleSearch');
   const btnExport = document.getElementById('btnExportScheduleExcel');
@@ -28198,8 +28865,25 @@ function initScheduleModule() {
     selectDate.dataset.bound = 'true';
     selectDate.addEventListener('change', (e) => {
       scheduleFilterDate = e.target.value;
-      scheduleCurrentPage = 1;
-      renderScheduleTable();
+      if (scheduleFilterDate === 'ALL' && customDate) customDate.value = '';
+      window.applyScheduleOnDemandFilter(scheduleFilterDate);
+    });
+  }
+
+  if (customDate && !customDate.dataset.bound) {
+    customDate.dataset.bound = 'true';
+    customDate.addEventListener('change', (e) => {
+      if (e.target.value) {
+        scheduleFilterDate = window.VoltSupabase && window.VoltSupabase.toDdMmYyyyFromIso
+          ? window.VoltSupabase.toDdMmYyyyFromIso(e.target.value)
+          : e.target.value;
+        window.applyScheduleOnDemandFilter(e.target.value);
+      } else {
+        scheduleFilterDate = 'ALL';
+        if (selectDate) selectDate.value = 'ALL';
+        window._scheduleRemoteData = null;
+        renderScheduleTable();
+      }
     });
   }
 
@@ -28243,7 +28927,6 @@ function initScheduleModule() {
   }
 
   populateScheduleDateFilter();
-  updateScheduleSummaryMetrics();
   renderScheduleTable();
 }
 window.initScheduleModule = initScheduleModule;
@@ -28587,52 +29270,50 @@ function renderScheduleTable() {
   const panelTitle = document.getElementById('schedulePanelTitle') || document.getElementById('panelScheduleTableTitle');
   if (!tbody) return;
 
-  try {
-    updateScheduleSummaryMetrics();
-  } catch (eMetrics) {
-    console.warn('Notice updateScheduleSummaryMetrics:', eMetrics);
-  }
-
   if (!schedulesData) {
     schedulesData = [];
     window.schedulesData = schedulesData;
   }
 
+  const activeSrc = getActiveScheduleSourceAndSwaps();
+  const srcSchedules = activeSrc.schedules || [];
+  const srcSwaps = activeSrc.swaps || [];
+  window._currentSchedulePool = srcSchedules;
+  const swapMap = buildSwapLookupByUnitShift(srcSwaps);
+
   try {
-    let filtered = (schedulesData || []).map((item, origIdx) => ({ ...item, origIdx })).filter(item => {
-      // 1. Filter Tanggal
-      if (scheduleFilterDate && scheduleFilterDate !== 'ALL') {
-        const itemComp = (typeof parseDateComparable === 'function') ? parseDateComparable(item.tanggal || item.date) : (item.tanggal || item.date);
-        let targetComp = scheduleFilterDate;
-        if (targetComp === 'TODAY') {
-          targetComp = (typeof getTodayComparableDate === 'function') ? getTodayComparableDate() : '';
-        } else {
-          targetComp = (typeof parseDateComparable === 'function') ? parseDateComparable(targetComp) : targetComp;
-        }
-        if (itemComp && targetComp && itemComp !== targetComp) {
-          return false;
-        }
+    updateScheduleSummaryMetrics(swapMap);
+  } catch (eMetrics) {
+    console.warn('Notice updateScheduleSummaryMetrics:', eMetrics);
+  }
+
+  try {
+    let targetCompFilter = null;
+    if (scheduleFilterDate && scheduleFilterDate !== 'ALL') {
+      targetCompFilter = scheduleFilterDate === 'TODAY'
+        ? ((typeof getTodayComparableDate === 'function') ? getTodayComparableDate() : '')
+        : ((typeof parseDateComparable === 'function') ? parseDateComparable(scheduleFilterDate) : scheduleFilterDate);
+    }
+    const qLower = scheduleSearchQuery ? scheduleSearchQuery.toLowerCase() : '';
+
+    let filtered = [];
+    for (let origIdx = 0; origIdx < srcSchedules.length; origIdx++) {
+      const item = srcSchedules[origIdx];
+      const itemComp = (typeof parseDateComparable === 'function') ? parseDateComparable(item.tanggal || item.date) : (item.tanggal || item.date);
+      if (targetCompFilter && itemComp && itemComp !== targetCompFilter) continue;
+      if (scheduleFilterShift !== 'ALL' && String(item.shift) !== String(scheduleFilterShift)) continue;
+      if (qLower) {
+        const inUnit = String(item.unit || '').toLowerCase().includes(qLower);
+        const inTime = String(item.timeSch || '').toLowerCase().includes(qLower);
+        const inDate = String(item.tanggal || '').toLowerCase().includes(qLower);
+        if (!inUnit && !inTime && !inDate) continue;
       }
-      // 2. Filter Shift
-      if (scheduleFilterShift !== 'ALL' && String(item.shift) !== String(scheduleFilterShift)) {
-        return false;
-      }
-      // 3. Search Query
-      if (scheduleSearchQuery) {
-        const q = scheduleSearchQuery.toLowerCase();
-        const inUnit = String(item.unit || '').toLowerCase().includes(q);
-        const inTime = String(item.timeSch || '').toLowerCase().includes(q);
-        const inDate = String(item.tanggal || '').toLowerCase().includes(q);
-        return inUnit || inTime || inDate;
-      }
-      return true;
-    });
+      filtered.push({ ...item, origIdx, _sortComp: itemComp || item.tanggal || '' });
+    }
 
     // Urutkan jadwal: tanggal terbaru di atas, dan jika tanggal sama pertahankan urutan baris database (origIdx)
     filtered.sort((a, b) => {
-      const da = (typeof parseDateComparable === 'function') ? parseDateComparable(a.tanggal) : (a.tanggal || '');
-      const db = (typeof parseDateComparable === 'function') ? parseDateComparable(b.tanggal) : (b.tanggal || '');
-      if (da && db && da !== db) return db.localeCompare(da);
+      if (a._sortComp && b._sortComp && a._sortComp !== b._sortComp) return b._sortComp.localeCompare(a._sortComp);
       return (a.origIdx || 0) - (b.origIdx || 0);
     });
 
@@ -28650,7 +29331,7 @@ function renderScheduleTable() {
     const currentClockStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
     if (pageItems.length === 0) {
-      if (!schedulesData || schedulesData.length === 0) {
+      if (srcSchedules.length === 0) {
         tbody.innerHTML = `
           <tr>
             <td colspan="9" style="text-align: center; padding: 45px 20px; background: #ffffff;">
@@ -28690,29 +29371,23 @@ function renderScheduleTable() {
         const itemUnit = String(item.unit || '').replace(/^DT[- ]?/i, '').trim();
         const itemShift = String(item.shift || '').replace(/[^0-9]/g, '') || '1';
         const itemTime = (typeof normalizeScheduleTime === 'function') ? normalizeScheduleTime(item.timeSch) : String(item.timeSch || '');
+        const itemDateComp = item._sortComp || ((typeof parseDateComparable === 'function' && (item.tanggal || item.date)) ? parseDateComparable(item.tanggal || item.date) : null);
         const isSelected = selectedScheduleIndices.has(item.origIdx);
 
-        // Cari swap transaksi yang cocok dengan unit, shift, tanggal, dan jadwal spesifik ini
-        const matchedSwap = (swapsData || []).find(sw => {
-          const swUnit = String(sw.unit || '').replace(/^DT[- ]?/i, '').trim();
-          const swShift = String(sw.shift || '').replace(/[^0-9]/g, '') || '1';
-          if (swUnit !== itemUnit || swShift !== itemShift) return false;
-
-          // Cocokkan Tanggal Jadwal dengan Tanggal Transaksi Swap
-          const itemDateComp = (typeof parseDateComparable === 'function' && (item.tanggal || item.date)) ? parseDateComparable(item.tanggal || item.date) : null;
-          const swDateComp = (typeof parseDateComparable === 'function' && sw.date) ? parseDateComparable(sw.date) : null;
-          if (itemDateComp && swDateComp && itemDateComp !== swDateComp) return false;
-
-          const swTime = (typeof normalizeScheduleTime === 'function') ? normalizeScheduleTime(sw.timeSch) : String(sw.timeSch || '');
-          if (swTime && itemTime) return swTime === itemTime;
-
-          // Fallback untuk rekaman lawas tanpa field timeSch
-          if (sw.jamIn && itemTime && typeof calculateMinutesDifference === 'function') {
-            const diff = Math.abs(calculateMinutesDifference(sw.jamIn, itemTime));
-            return diff <= 55;
+        const bucket = swapMap.get(`${itemUnit}|${itemShift}`) || [];
+        let matchedSwap = null;
+        for (let b = 0; b < bucket.length; b++) {
+          const entry = bucket[b];
+          if (itemDateComp && entry.swDateComp && itemDateComp !== entry.swDateComp) continue;
+          if (entry.swTime && itemTime) {
+            if (entry.swTime === itemTime) { matchedSwap = entry.sw; break; }
+            continue;
           }
-          return false;
-        });
+          if (entry.sw.jamIn && itemTime && typeof calculateMinutesDifference === 'function') {
+            const diff = Math.abs(calculateMinutesDifference(entry.sw.jamIn, itemTime));
+            if (diff <= 55) { matchedSwap = entry.sw; break; }
+          }
+        }
 
         let cleanStatus = 'Menunggu Antrean';
         let cleanKet = '-';
@@ -28725,14 +29400,15 @@ function renderScheduleTable() {
         } else {
           const diffFromDeadline = (typeof calculateMinutesDifference === 'function') ? calculateMinutesDifference(currentClockStr, itemTime) : 0;
 
-          // Jika unit ini sudah mengeksekusi swap lain di shift ini pada jam yang lebih lambat, maka jadwal ini pasti terlewat (Missed)
-          const hasLaterSwap = (swapsData || []).some(sw => {
-            const swUnit = String(sw.unit || '').replace(/^DT[- ]?/i, '').trim();
-            const swShift = String(sw.shift || '').replace(/[^0-9]/g, '') || '1';
-            if (swUnit !== itemUnit || swShift !== itemShift) return false;
-            const swTime = (typeof normalizeScheduleTime === 'function') ? normalizeScheduleTime(sw.timeSch || sw.jamIn) : String(sw.timeSch || sw.jamIn || '');
-            return (typeof calculateMinutesDifference === 'function') ? calculateMinutesDifference(swTime, itemTime) > 0 : false;
-          });
+          let hasLaterSwap = false;
+          if (typeof calculateMinutesDifference === 'function') {
+            for (let b = 0; b < bucket.length; b++) {
+              if (calculateMinutesDifference(bucket[b].swLaterTime, itemTime) > 0) {
+                hasLaterSwap = true;
+                break;
+              }
+            }
+          }
 
           const isExpired = hasLaterSwap || diffFromDeadline > 55;
 
@@ -28775,7 +29451,10 @@ function renderScheduleTable() {
       if (scheduleFilterDate && scheduleFilterDate !== 'ALL') {
         dateText = scheduleFilterDate === 'TODAY' ? ' - Hari Ini' : ` - Tanggal ${scheduleFilterDate}`;
       }
-      panelTitle.textContent = `Daftar Rencana Jadwal Swap Unit DT EV (${totalEntries} Data Terdaftar${shiftText}${dateText})`;
+      const modeLabel = (window._scheduleRemoteData && Array.isArray(window._scheduleRemoteData.schedules))
+        ? ' • Hasil Query Supabase'
+        : ` • 600 Terbaru`;
+      panelTitle.textContent = `Daftar Rencana Jadwal Swap Unit DT EV (${totalEntries} Data Terdaftar${shiftText}${dateText}${modeLabel})`;
     }
 
     if (recordInfo) {
@@ -28862,8 +29541,9 @@ function updateScheduleBulkUI() {
     if (bulkBar) bulkBar.style.display = 'flex';
 
     if (unitsListEl) {
+      const pool = window._currentSchedulePool || schedulesData || [];
       const selectedUnits = [...selectedScheduleIndices]
-        .map(i => schedulesData[i] ? `DT-${String(schedulesData[i].unit || '').replace(/^DT[- ]?/i, '')}` : null)
+        .map(i => pool[i] ? `DT-${String(pool[i].unit || '').replace(/^DT[- ]?/i, '')}` : null)
         .filter(Boolean);
       const preview = selectedUnits.slice(0, 7).join(', ');
       unitsListEl.textContent = `Unit: ${preview}${selectedUnits.length > 7 ? ` (+${selectedUnits.length - 7} lainnya)` : ''}`;
@@ -28978,13 +29658,14 @@ window.openBulkEditScheduleModal = function() {
 
   if (badge) badge.textContent = `${selectedIndices.length} Jadwal Terpilih`;
 
-  const unitCodes = selectedIndices.map(i => schedulesData[i] ? `DT-${String(schedulesData[i].unit || '').replace(/^DT[- ]?/i, '')}` : null).filter(Boolean);
+  const pool = window._currentSchedulePool || schedulesData || [];
+  const unitCodes = selectedIndices.map(i => pool[i] ? `DT-${String(pool[i].unit || '').replace(/^DT[- ]?/i, '')}` : null).filter(Boolean);
   if (preview) {
     preview.textContent = unitCodes.slice(0, 8).join(', ') + (unitCodes.length > 8 ? ` (+${unitCodes.length - 8} lainnya)` : '');
   }
 
   // Isi tanggal default dari item pertama
-  const firstItem = schedulesData[selectedIndices[0]] || {};
+  const firstItem = pool[selectedIndices[0]] || {};
   const inDate = document.getElementById('inputBulkNewDate');
   if (inDate) inDate.value = firstItem.tanggal || '27/09/2026';
 
@@ -28997,7 +29678,7 @@ window.openBulkEditScheduleModal = function() {
   // Render baris tabel pada Tab 2 (Edit Tabel Langsung)
   if (tableBody) {
     tableBody.innerHTML = selectedIndices.map((origIdx, no) => {
-      const s = schedulesData[origIdx] || {};
+      const s = pool[origIdx] || {};
       const u = String(s.unit || '').replace(/^DT[- ]?/i, '');
       return `
         <tr data-orig-idx="${origIdx}">
@@ -29071,8 +29752,9 @@ window.saveBulkScheduleEdit = function() {
       startMin = parseInt(tParts[1], 10) || 0;
     }
 
+    const pool = window._currentSchedulePool || schedulesData || [];
     selectedIndices.forEach((origIdx, seqIndex) => {
-      const item = schedulesData[origIdx];
+      const item = pool[origIdx];
       if (!item) return;
       const oldSnap = Object.assign({}, item);
 
@@ -29096,10 +29778,11 @@ window.saveBulkScheduleEdit = function() {
     });
   } else {
     // Mode Edit Tabel Langsung
+    const pool = window._currentSchedulePool || schedulesData || [];
     const rows = document.querySelectorAll('#bulkEditTableRows tr');
     rows.forEach(r => {
       const origIdx = parseInt(r.dataset.origIdx, 10);
-      const item = schedulesData[origIdx];
+      const item = pool[origIdx];
       if (!item) return;
       const oldSnap = Object.assign({}, item);
 
@@ -29123,7 +29806,8 @@ window.saveBulkScheduleEdit = function() {
 
   // Sinkronkan ke Firebase jika aktif
   if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
-    const updatedItems = selectedIndices.map(i => schedulesData[i]).filter(Boolean);
+    const pool = window._currentSchedulePool || schedulesData || [];
+    const updatedItems = selectedIndices.map(i => pool[i]).filter(Boolean);
     VoltFirebase.bulkSaveSchedules(updatedItems);
   }
 
@@ -29131,7 +29815,6 @@ window.saveBulkScheduleEdit = function() {
   showToast(`Berhasil memperbarui ${selectedIndices.length} jadwal swap secara kolektif!`, 'success');
   deselectAllSchedules();
   renderScheduleTable();
-  updateScheduleSummaryMetrics();
   if (typeof renderDbSchedulesTable === 'function') renderDbSchedulesTable();
 };
 
@@ -29149,8 +29832,9 @@ window.confirmBulkDeleteSchedules = function() {
   if (countEl) countEl.textContent = selectedIndices.length;
 
   if (chipsEl) {
+    const pool = window._currentSchedulePool || schedulesData || [];
     const unitCodes = selectedIndices
-      .map(i => schedulesData[i] ? `DT-${String(schedulesData[i].unit || '').replace(/^DT[- ]?/i, '')} (${schedulesData[i].tanggal || '-'})` : null)
+      .map(i => pool[i] ? `DT-${String(pool[i].unit || '').replace(/^DT[- ]?/i, '')} (${pool[i].tanggal || '-'})` : null)
       .filter(Boolean);
     chipsEl.innerHTML = unitCodes.map(u => `<span style="display: inline-block; background: #fee2e2; color: #b91c1c; padding: 2px 8px; border-radius: 4px; margin: 3px; font-size: 11.5px;">${u}</span>`).join('');
   }
@@ -29162,12 +29846,22 @@ window.confirmBulkDeleteSchedules = function() {
 window.executeBulkDeleteSchedules = function() {
   if (selectedScheduleIndices.size === 0) return;
 
-  const toDeleteItems = [...selectedScheduleIndices].map(i => schedulesData[i]).filter(Boolean);
+  const pool = window._currentSchedulePool || schedulesData || [];
+  const toDeleteItems = [...selectedScheduleIndices].map(i => pool[i]).filter(Boolean);
   const deletedCount = toDeleteItems.length;
+  const delNoSet = new Set(toDeleteItems.map(it => Number(it._noBaris || 0)).filter(n => n > 0));
+  const delObjSet = new Set(toDeleteItems);
 
-  // Hapus item dari schedulesData lokal
-  schedulesData = schedulesData.filter((_, idx) => !selectedScheduleIndices.has(idx));
+  // Hapus item dari schedulesData & pool aktif
+  schedulesData = (schedulesData || []).filter(it => !(delObjSet.has(it) || (it._noBaris && delNoSet.has(Number(it._noBaris)))));
   window.schedulesData = schedulesData;
+  window._recentSchedules600 = schedulesData;
+  if (window._scheduleRemoteData && Array.isArray(window._scheduleRemoteData.schedules)) {
+    window._scheduleRemoteData.schedules = window._scheduleRemoteData.schedules.filter(it => !(delObjSet.has(it) || (it._noBaris && delNoSet.has(Number(it._noBaris)))));
+  }
+  if (typeof window._sbTotalSchedulesCount === 'number' && window._sbTotalSchedulesCount >= deletedCount) {
+    window._sbTotalSchedulesCount -= deletedCount;
+  }
 
   // Hapus langsung dari Supabase Utama & Mirror Google Sheets
   if (typeof gasSync !== 'undefined' && typeof gasSync.deleteSchedules === 'function') {
@@ -29185,7 +29879,6 @@ window.executeBulkDeleteSchedules = function() {
   showToast(`️ ${deletedCount} jadwal swap berhasil dihapus secara kolektif!`, 'success');
   deselectAllSchedules();
   renderScheduleTable();
-  updateScheduleSummaryMetrics();
   if (typeof renderDbSchedulesTable === 'function') renderDbSchedulesTable();
 };
 
@@ -29243,11 +29936,31 @@ function renderSchedulePagination(totalPages, container) {
 // EXPORT EXCEL (.XLSX), TEMPLATE DOWNLOAD & BULK UPLOAD JADWAL SWAP
 // =============================================================================
 
-function exportScheduleToExcel() {
+async function exportScheduleToExcel() {
   const isFiltered = (scheduleFilterShift !== 'ALL' || (scheduleFilterDate && scheduleFilterDate !== 'ALL') || !!scheduleSearchQuery);
-  const targetList = (isFiltered && currentFilteredScheduleItems && currentFilteredScheduleItems.length > 0)
-    ? currentFilteredScheduleItems
-    : (schedulesData || []);
+  let targetList = [];
+  let swapsForMatch = [];
+
+  if (isFiltered && currentFilteredScheduleItems && currentFilteredScheduleItems.length > 0) {
+    targetList = currentFilteredScheduleItems;
+    swapsForMatch = getActiveScheduleSourceAndSwaps().swaps;
+  } else if (window.VoltSupabase && typeof window.VoltSupabase.fetchAllSchedulesFull === 'function' && Number(window._sbTotalSchedulesCount || 0) > (schedulesData || []).length) {
+    showToast('⏳ Mengunduh seluruh jadwal & realisasi dari Supabase untuk Excel...', 'info');
+    try {
+      const [allSch, allSw] = await Promise.all([
+        window.VoltSupabase.fetchAllSchedulesFull(),
+        window.VoltSupabase.fetchAllSwapsFull()
+      ]);
+      targetList = allSch;
+      swapsForMatch = allSw;
+    } catch (e) {
+      targetList = schedulesData || [];
+      swapsForMatch = swapsData || [];
+    }
+  } else {
+    targetList = schedulesData || [];
+    swapsForMatch = swapsData || [];
+  }
 
   if (!targetList || targetList.length === 0) {
     showToast('Tidak ada data jadwal untuk diekspor!', 'warning');
@@ -29260,23 +29973,27 @@ function exportScheduleToExcel() {
 
   const now = new Date();
   const currentClockStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const swapMap = buildSwapLookupByUnitShift(swapsForMatch);
 
   targetList.forEach((item, idx) => {
     const itemUnit = String(item.unit || '').replace(/^DT[- ]?/i, '').trim();
     const itemShift = String(item.shift || '').replace(/[^0-9]/g, '') || '1';
     const itemTime = normalizeScheduleTime(item.timeSch);
+    const itemDateComp = (typeof parseDateComparable === 'function' && (item.tanggal || item.date)) ? parseDateComparable(item.tanggal || item.date) : null;
 
-    const matchedSwap = (swapsData || []).find(sw => {
-      const swUnit = String(sw.unit || '').replace(/^DT[- ]?/i, '').trim();
-      const swShift = String(sw.shift || '').replace(/[^0-9]/g, '') || '1';
-      if (swUnit !== itemUnit || swShift !== itemShift) return false;
-      const swTime = normalizeScheduleTime(sw.timeSch);
-      if (swTime && itemTime) return swTime === itemTime;
-      if (sw.jamIn && itemTime) {
-        return Math.abs(calculateMinutesDifference(sw.jamIn, itemTime)) <= 55;
+    const bucket = swapMap.get(`${itemUnit}|${itemShift}`) || [];
+    let matchedSwap = null;
+    for (let b = 0; b < bucket.length; b++) {
+      const entry = bucket[b];
+      if (itemDateComp && entry.swDateComp && itemDateComp !== entry.swDateComp) continue;
+      if (entry.swTime && itemTime) {
+        if (entry.swTime === itemTime) { matchedSwap = entry.sw; break; }
+        continue;
       }
-      return false;
-    });
+      if (entry.sw.jamIn && itemTime) {
+        if (Math.abs(calculateMinutesDifference(entry.sw.jamIn, itemTime)) <= 55) { matchedSwap = entry.sw; break; }
+      }
+    }
 
     let statusText = 'Menunggu Antrean';
     let ketText = '-';
@@ -29296,13 +30013,13 @@ function exportScheduleToExcel() {
       ketText = parts.length > 0 ? parts.join(' - ') : (isLate ? 'Out Off Time' : 'Selesai On Time');
     } else {
       const diffFromDeadline = calculateMinutesDifference(currentClockStr, itemTime);
-      const hasLaterSwap = (swapsData || []).some(sw => {
-        const swUnit = String(sw.unit || '').replace(/^DT[- ]?/i, '').trim();
-        const swShift = String(sw.shift || '').replace(/[^0-9]/g, '') || '1';
-        if (swUnit !== itemUnit || swShift !== itemShift) return false;
-        const swTime = normalizeScheduleTime(sw.timeSch || sw.jamIn);
-        return calculateMinutesDifference(swTime, itemTime) > 0;
-      });
+      let hasLaterSwap = false;
+      for (let b = 0; b < bucket.length; b++) {
+        if (calculateMinutesDifference(bucket[b].swLaterTime, itemTime) > 0) {
+          hasLaterSwap = true;
+          break;
+        }
+      }
       const isExpired = hasLaterSwap || diffFromDeadline > 55;
       if (isExpired) {
         statusText = 'No Swap On time sch';
@@ -30420,6 +31137,9 @@ function executeSwitchDbTab(tabName) {
   });
   updateDbSummaryMetrics();
   renderDbTabContent(tabName);
+  if (tabName === 'backup' && typeof recalculateBackupDataPreview === 'function') {
+    recalculateBackupDataPreview();
+  }
 }
 
 function bindDbStatCardClicks() {
@@ -30446,13 +31166,15 @@ function updateDbSummaryMetrics() {
   if (elUsersDetail) elUsersDetail.textContent = `${opCount} Op • ${leaderCount} Leader • ${spvCount} Spv • ${adminCount} Admin`;
 
   const elSwaps = document.getElementById('dbStatSwaps');
-  if (elSwaps) elSwaps.textContent = swapsData ? swapsData.length : 0;
+  const totalSwapsDisplay = Math.max(Number(window._sbTotalSwapsCount || 0), swapsData ? swapsData.length : 0);
+  if (elSwaps) elSwaps.textContent = totalSwapsDisplay;
 
   const elProblems = document.getElementById('dbStatProblems');
   if (elProblems) elProblems.textContent = problemsData ? problemsData.length : 0;
 
   const elSchedules = document.getElementById('dbStatSchedules');
-  if (elSchedules) elSchedules.textContent = schedulesData ? schedulesData.length : 0;
+  const totalSchedulesDisplay = Math.max(Number(window._sbTotalSchedulesCount || 0), schedulesData ? schedulesData.length : 0);
+  if (elSchedules) elSchedules.textContent = totalSchedulesDisplay;
 
   const elUnits = document.getElementById('dbStatUnits');
   if (elUnits) elUnits.textContent = fleetUnits ? fleetUnits.length : 0;
@@ -30950,9 +31672,38 @@ function bindDbSwapEvents() {
   const btnExportCsv = document.getElementById('btnDbExportSwapsCsv');
   const formEdit = document.getElementById('formDbEditSwap');
 
+  const queryDbSwapsRemote = async (exactDate, searchQ) => {
+    if (!window.VoltSupabase || typeof window.VoltSupabase.querySwaps !== 'function') {
+      renderDbSwapsTable();
+      return;
+    }
+    const infoEl = document.getElementById('dbSwapRecordInfo');
+    if (infoEl) infoEl.textContent = '⏳ Menarik transaksi dari Supabase...';
+    try {
+      const rows = await window.VoltSupabase.querySwaps({
+        exactDate: exactDate || '',
+        search: (!exactDate && searchQ) ? searchQ : ''
+      });
+      window._dbSwapRemoteRows = { key: `${exactDate || ''}|${searchQ || ''}`, rows };
+      dbSwapCurrentPage = 1;
+      renderDbSwapsTable();
+    } catch (e) {
+      showToast('Gagal mencari ke Supabase: ' + (e.message || e), 'warning');
+      renderDbSwapsTable();
+    }
+  };
+
   if (searchInput && !searchInput.dataset.bound) {
     searchInput.dataset.bound = 'true';
     searchInput.addEventListener('input', () => { dbSwapCurrentPage = 1; renderDbSwapsTable(); });
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const q = searchInput.value.trim();
+        const d = dateFilter ? dateFilter.value : '';
+        if (q || d) queryDbSwapsRemote(d, q);
+      }
+    });
   }
   if (shiftFilter && !shiftFilter.dataset.bound) {
     shiftFilter.dataset.bound = 'true';
@@ -30960,7 +31711,16 @@ function bindDbSwapEvents() {
   }
   if (dateFilter && !dateFilter.dataset.bound) {
     dateFilter.dataset.bound = 'true';
-    dateFilter.addEventListener('change', () => { dbSwapCurrentPage = 1; renderDbSwapsTable(); });
+    dateFilter.addEventListener('change', () => {
+      dbSwapCurrentPage = 1;
+      const d = dateFilter.value;
+      if (d && window.VoltSupabase && !window.VoltSupabase.isRangeCoveredByRecentSwaps(d)) {
+        queryDbSwapsRemote(d, '');
+      } else {
+        if (!d) window._dbSwapRemoteRows = null;
+        renderDbSwapsTable();
+      }
+    });
   }
   if (btnReset && !btnReset.dataset.bound) {
     btnReset.dataset.bound = 'true';
@@ -30968,6 +31728,7 @@ function bindDbSwapEvents() {
       if (searchInput) searchInput.value = '';
       if (shiftFilter) shiftFilter.value = '';
       if (dateFilter) dateFilter.value = '';
+      window._dbSwapRemoteRows = null;
       dbSwapCurrentPage = 1;
       renderDbSwapsTable();
     });
@@ -30992,7 +31753,11 @@ function renderDbSwapsTable() {
   const shift = document.getElementById('dbSwapShiftFilter')?.value || '';
   const dateVal = document.getElementById('dbSwapDateFilter')?.value || '';
 
-  const list = (swapsData || []).filter(s => {
+  const srcList = (window._dbSwapRemoteRows && Array.isArray(window._dbSwapRemoteRows.rows))
+    ? window._dbSwapRemoteRows.rows
+    : (swapsData || []);
+
+  const list = srcList.filter(s => {
     const mShift = !shift || String(s.shift) === shift;
     let mDate = true;
     if (dateVal) {
@@ -31018,9 +31783,14 @@ function renderDbSwapsTable() {
   const pageItems = list.slice(startIdx, startIdx + dbSwapPerPage);
 
   if (recordInfo) {
-    recordInfo.textContent = total > 0
+    const isRemote = !!(window._dbSwapRemoteRows && Array.isArray(window._dbSwapRemoteRows.rows));
+    const totalDb = Number(window._sbTotalSwapsCount || 0);
+    const note = isRemote
+      ? ' (Hasil Query Supabase)'
+      : (totalDb > (swapsData || []).length ? ` (500 terbaru dari ${totalDb.toLocaleString('id-ID')} DB — pilih tanggal/Enter cari)` : '');
+    recordInfo.textContent = (total > 0
       ? `Menampilkan ${startIdx + 1} - ${Math.min(startIdx + dbSwapPerPage, total)} dari ${total} transaksi`
-      : 'Menampilkan 0 transaksi';
+      : 'Menampilkan 0 transaksi') + note;
   }
 
   if (pageItems.length === 0) {
@@ -31069,7 +31839,9 @@ window.changeDbSwapPage = function(p) {
 };
 
 window.openDbEditSwapModal = function(id) {
-  const rec = (swapsData || []).find(x => String(x.id).trim() === String(id).trim());
+  const rec = (typeof window.findSwapByIdAny === 'function')
+    ? window.findSwapByIdAny(id)
+    : (swapsData || []).find(x => String(x.id).trim() === String(id).trim());
   if (!rec) {
     showToast('Data transaksi tidak ditemukan!', 'warning');
     return;
@@ -31098,15 +31870,22 @@ window.openDbEditSwapModal = function(id) {
 function handleDbEditSwapSubmit(e) {
   e.preventDefault();
   const id = document.getElementById('dbEditSwapId').value;
-  const idx = (swapsData || []).findIndex(x => String(x.id).trim() === String(id).trim());
-  if (idx === -1) {
+  const origRec = (typeof window.findSwapByIdAny === 'function')
+    ? window.findSwapByIdAny(id)
+    : (swapsData || []).find(x => String(x.id).trim() === String(id).trim());
+  if (!origRec) {
     showToast('Transaksi tidak ditemukan!', 'warning');
     return;
   }
 
+  const rawDate = document.getElementById('dbEditSwapDate').value.trim();
+  const normDate = (window.VoltSupabase && typeof window.VoltSupabase.normalizeSwapDateISO === 'function')
+    ? window.VoltSupabase.normalizeSwapDateISO(rawDate)
+    : rawDate;
+
   const updated = {
-    ...swapsData[idx],
-    date:          document.getElementById('dbEditSwapDate').value.trim(),
+    ...origRec,
+    date:          normDate,
     shift:         document.getElementById('dbEditSwapShift').value,
     unit:          document.getElementById('dbEditSwapUnit').value.trim(),
     location:      document.getElementById('dbEditSwapLocation').value.trim(),
@@ -31122,7 +31901,12 @@ function handleDbEditSwapSubmit(e) {
     keterangan:    document.getElementById('dbEditSwapKeterangan').value.trim()
   };
 
-  swapsData[idx] = updated;
+  if (typeof window.updateSwapInAllPools === 'function') {
+    window.updateSwapInAllPools(updated);
+  } else {
+    const idx = (swapsData || []).findIndex(x => String(x.id).trim() === String(id).trim());
+    if (idx >= 0) swapsData[idx] = updated;
+  }
   if (typeof gasSync !== 'undefined' && typeof gasSync.updateTransaction === 'function') {
     gasSync.updateTransaction(updated);
   }
@@ -31141,9 +31925,13 @@ window.confirmDeleteDbSwap = function(id) {
     `Hapus Transaksi ${id}?`,
     `Transaksi <strong>${id}</strong> akan dihapus permanen dari sistem dan Google Sheets jika terhubung.`,
     () => {
-      const targetRec = (swapsData || []).find(s => s && String(s.id).trim() === String(id).trim()) || null;
-      swapsData = (swapsData || []).filter(s => String(s.id).trim() !== String(id).trim());
-      window.swapsData = swapsData;
+      const targetRec = ((typeof window.findSwapByIdAny === 'function') ? window.findSwapByIdAny(id) : (swapsData || []).find(s => s && String(s.id).trim() === String(id).trim())) || null;
+      if (typeof window.removeSwapFromAllPools === 'function') {
+        window.removeSwapFromAllPools(id);
+      } else {
+        swapsData = (swapsData || []).filter(s => String(s.id).trim() !== String(id).trim());
+        window.swapsData = swapsData;
+      }
 
       if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured()) {
         VoltFirebase.deleteSwap(id);
@@ -31264,20 +32052,75 @@ window.confirmDeleteDbProblem = function(idOrIdx) {
 function bindDbScheduleEvents() {
   const search = document.getElementById('dbScheduleSearch');
   const shift = document.getElementById('dbScheduleShiftFilter');
+  const dateEl = document.getElementById('dbScheduleDateFilter');
+  const btnReset = document.getElementById('btnDbResetScheduleFilter');
   const btnAdd = document.getElementById('btnDbAddSchedule');
   const form = document.getElementById('formDbSchedule');
+
+  const queryDbSchedulesRemote = async (exactDate, searchQ) => {
+    if (!window.VoltSupabase || typeof window.VoltSupabase.querySchedules !== 'function') {
+      renderDbSchedulesTable();
+      return;
+    }
+    const infoEl = document.getElementById('dbScheduleRecordInfo');
+    if (infoEl) infoEl.textContent = '⏳ Menarik jadwal dari Supabase...';
+    try {
+      const rows = await window.VoltSupabase.querySchedules({
+        exactDate: exactDate || '',
+        search: (!exactDate && searchQ) ? searchQ : ''
+      });
+      window._dbScheduleRemoteRows = { key: `${exactDate || ''}|${searchQ || ''}`, rows };
+      dbScheduleCurrentPage = 1;
+      renderDbSchedulesTable();
+    } catch (e) {
+      showToast('Gagal tarik jadwal dari Supabase: ' + (e.message || e), 'warning');
+      renderDbSchedulesTable();
+    }
+  };
 
   if (search && !search.dataset.bound) {
     search.dataset.bound = 'true';
     search.addEventListener('input', () => { dbScheduleCurrentPage = 1; renderDbSchedulesTable(); });
+    search.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const q = search.value.trim();
+        const d = dateEl ? dateEl.value : '';
+        if (q || d) queryDbSchedulesRemote(d, q);
+      }
+    });
   }
   if (shift && !shift.dataset.bound) {
     shift.dataset.bound = 'true';
     shift.addEventListener('change', () => { dbScheduleCurrentPage = 1; renderDbSchedulesTable(); });
   }
+  if (dateEl && !dateEl.dataset.bound) {
+    dateEl.dataset.bound = 'true';
+    dateEl.addEventListener('change', () => {
+      dbScheduleCurrentPage = 1;
+      const d = dateEl.value;
+      if (d && window.VoltSupabase && !window.VoltSupabase.isRangeCoveredByRecentSchedules(d)) {
+        queryDbSchedulesRemote(d, '');
+      } else {
+        if (!d) window._dbScheduleRemoteRows = null;
+        renderDbSchedulesTable();
+      }
+    });
+  }
+  if (btnReset && !btnReset.dataset.bound) {
+    btnReset.dataset.bound = 'true';
+    btnReset.addEventListener('click', () => {
+      if (search) search.value = '';
+      if (shift) shift.value = '';
+      if (dateEl) dateEl.value = '';
+      window._dbScheduleRemoteRows = null;
+      dbScheduleCurrentPage = 1;
+      renderDbSchedulesTable();
+    });
+  }
   if (btnAdd && !btnAdd.dataset.bound) {
     btnAdd.dataset.bound = 'true';
-    btnAdd.addEventListener('click', () => openDbScheduleModal(-1));
+    btnAdd.addEventListener('click', () => openDbScheduleModal(-1, true));
   }
   if (form && !form.dataset.bound) {
     form.dataset.bound = 'true';
@@ -31293,14 +32136,24 @@ function renderDbSchedulesTable() {
 
   const search = (document.getElementById('dbScheduleSearch')?.value || '').toLowerCase().trim();
   const shift = document.getElementById('dbScheduleShiftFilter')?.value || '';
+  const dateVal = document.getElementById('dbScheduleDateFilter')?.value || '';
+  const ddFilter = (dateVal && window.VoltSupabase && window.VoltSupabase.toDdMmYyyyFromIso)
+    ? window.VoltSupabase.toDdMmYyyyFromIso(dateVal)
+    : '';
 
-  const list = (schedulesData || []).map((s, origIdx) => ({ ...s, origIdx })).filter(s => {
+  const srcSch = (window._dbScheduleRemoteRows && Array.isArray(window._dbScheduleRemoteRows.rows))
+    ? window._dbScheduleRemoteRows.rows
+    : (schedulesData || []);
+  window._currentDbSchedulePool = srcSch;
+
+  const list = srcSch.map((s, origIdx) => ({ ...s, origIdx })).filter(s => {
     const mShift = !shift || String(s.shift) === shift;
+    const mDate = !dateVal || String(s.tanggal) === ddFilter || String(s.tanggal) === dateVal;
     const mSearch = !search ||
       String(s.unit).toLowerCase().includes(search) ||
       String(s.tanggal).toLowerCase().includes(search) ||
       String(s.timeSch).toLowerCase().includes(search);
-    return mShift && mSearch;
+    return mShift && mDate && mSearch;
   });
 
   const total = list.length;
@@ -31311,9 +32164,14 @@ function renderDbSchedulesTable() {
   const pageItems = list.slice(startIdx, startIdx + dbSchedulePerPage);
 
   if (recordInfo) {
-    recordInfo.textContent = total > 0
+    const isRemote = !!(window._dbScheduleRemoteRows && Array.isArray(window._dbScheduleRemoteRows.rows));
+    const totalDb = Number(window._sbTotalSchedulesCount || 0);
+    const note = isRemote
+      ? ' (Hasil Query Supabase)'
+      : (totalDb > (schedulesData || []).length ? ` (600 terbaru dari ${totalDb.toLocaleString('id-ID')} DB — pilih tanggal/Enter cari)` : '');
+    recordInfo.textContent = (total > 0
       ? `Menampilkan ${startIdx + 1} - ${Math.min(startIdx + dbSchedulePerPage, total)} dari ${total} jadwal`
-      : 'Menampilkan 0 jadwal';
+      : 'Menampilkan 0 jadwal') + note;
   }
 
   if (pageItems.length === 0) {
@@ -31332,8 +32190,8 @@ function renderDbSchedulesTable() {
         <td><span style="font-family: var(--font-mono); font-weight: 700; color: #0284c7;">${s.timeSch}</span></td>
         <td style="text-align: center;">
           <div class="db-table-actions">
-            <button type="button" class="btn-db-table-icon edit" title="Edit Jadwal" onclick="openDbScheduleModal(${s.origIdx})"><svg class="ico-solid" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" style="vertical-align:-1px;"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
-            <button type="button" class="btn-db-table-icon delete" title="Hapus Jadwal" onclick="confirmDeleteDbSchedule(${s.origIdx})"><svg class="ico-solid" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" style="vertical-align:-1px;"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h2v8H8V9zm6 0h-2v8h2V9zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+            <button type="button" class="btn-db-table-icon edit" title="Edit Jadwal" onclick="openDbScheduleModal(${s.origIdx}, true)"><svg class="ico-solid" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" style="vertical-align:-1px;"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+            <button type="button" class="btn-db-table-icon delete" title="Hapus Jadwal" onclick="confirmDeleteDbSchedule(${s.origIdx}, true)"><svg class="ico-solid" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" style="vertical-align:-1px;"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h2v8H8V9zm6 0h-2v8h2V9zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
           </div>
         </td>
       </tr>
@@ -31354,7 +32212,8 @@ window.changeDbSchedulePage = function(p) {
   renderDbSchedulesTable();
 };
 
-window.openDbScheduleModal = function(idx) {
+window._dbModalScheduleFromDb = false;
+window.openDbScheduleModal = function(idx, fromDb) {
   const modal = document.getElementById('modalDbSchedule');
   const title = document.getElementById('modalDbScheduleTitle');
   const inpIdx = document.getElementById('dbScheduleEditIndex');
@@ -31364,10 +32223,12 @@ window.openDbScheduleModal = function(idx) {
   const inpTime = document.getElementById('dbSchTime');
 
   if (!modal) return;
+  window._dbModalScheduleFromDb = !!fromDb;
+  const pool = fromDb ? (window._currentDbSchedulePool || schedulesData) : (window._currentSchedulePool || schedulesData);
   inpIdx.value = idx;
 
-  if (idx >= 0 && schedulesData && schedulesData[idx]) {
-    const s = schedulesData[idx];
+  if (idx >= 0 && pool && pool[idx]) {
+    const s = pool[idx];
     title.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Edit Jadwal Unit DT ${s.unit}`;
     inpDate.value = s.tanggal;
     inpShift.value = s.shift || '1';
@@ -31404,15 +32265,22 @@ function handleDbScheduleSubmit(e) {
   const item = { tanggal, shift, unit, timeSch };
 
   if (!schedulesData) schedulesData = [];
+  const pool = window._dbModalScheduleFromDb ? (window._currentDbSchedulePool || schedulesData) : (window._currentSchedulePool || schedulesData);
 
   let oldItem = null;
-  if (idx >= 0 && idx < schedulesData.length) {
-    oldItem = Object.assign({}, schedulesData[idx]);
-    item._noBaris = schedulesData[idx]._noBaris;
-    schedulesData[idx] = item;
+  if (idx >= 0 && pool && idx < pool.length) {
+    oldItem = Object.assign({}, pool[idx]);
+    item._noBaris = pool[idx]._noBaris;
+    pool[idx] = item;
+    if (pool !== schedulesData && item._noBaris) {
+      const mIdx = schedulesData.findIndex(x => Number(x._noBaris) === Number(item._noBaris));
+      if (mIdx >= 0) schedulesData[mIdx] = item;
+    }
     showToast(`Jadwal unit DT ${unit} berhasil diperbarui!`, 'success');
   } else {
     schedulesData.push(item);
+    if (pool && pool !== schedulesData) pool.push(item);
+    if (typeof window._sbTotalSchedulesCount === 'number') window._sbTotalSchedulesCount++;
     showToast(`Jadwal baru unit DT ${unit} berhasil ditambahkan!`, 'success');
   }
 
@@ -31426,15 +32294,25 @@ function handleDbScheduleSubmit(e) {
   if (typeof renderScheduleTable === 'function') renderScheduleTable();
 }
 
-window.confirmDeleteDbSchedule = function(idx) {
-  if (idx < 0 || !schedulesData || !schedulesData[idx]) return;
-  const unit = schedulesData[idx].unit;
-  const targetItem = schedulesData[idx];
+window.confirmDeleteDbSchedule = function(idx, fromDb) {
+  const pool = fromDb ? (window._currentDbSchedulePool || schedulesData) : (window._currentSchedulePool || schedulesData);
+  if (idx < 0 || !pool || !pool[idx]) return;
+  const unit = pool[idx].unit;
+  const targetItem = pool[idx];
   openDbConfirmModal(
     `Hapus Jadwal Unit DT ${unit}?`,
     `Jadwal swap untuk unit DT ${unit} akan dihapus dari antrean sistem.`,
     () => {
-      schedulesData.splice(idx, 1);
+      const nb = Number(targetItem._noBaris || 0);
+      pool.splice(idx, 1);
+      if (pool !== schedulesData) {
+        schedulesData = (schedulesData || []).filter(x => x !== targetItem && (!nb || Number(x._noBaris) !== nb));
+        window.schedulesData = schedulesData;
+        window._recentSchedules600 = schedulesData;
+      }
+      if (typeof window._sbTotalSchedulesCount === 'number' && window._sbTotalSchedulesCount > 0) {
+        window._sbTotalSchedulesCount--;
+      }
       if (typeof VoltFirebase !== 'undefined' && VoltFirebase.isConfigured() && targetItem) {
         VoltFirebase.deleteSchedule(targetItem.id || targetItem);
       }
@@ -31703,9 +32581,8 @@ function bindDbBackupEvents() {
     inpEnd.addEventListener('change', recalculateBackupDataPreview);
   }
 
-  // Inisialisasi tampilan status terakhir backup & preview data
+  // Inisialisasi tampilan status terakhir backup (preview dihitung saat tab Backup dibuka)
   updateLastSheetsBackupDisplay();
-  recalculateBackupDataPreview();
 }
 
 /**
@@ -31846,13 +32723,20 @@ function recalculateBackupDataPreview() {
   const users = (typeof window.getAppUsers === 'function') ? window.getAppUsers() : OPERATOR_USERS;
   const usersCount = cUsers ? users.length : 0;
 
+  const displaySwapsCount = (cSwaps && strategy === 'all')
+    ? Math.max(filteredSwaps.length, window._sbTotalSwapsCount || 0)
+    : filteredSwaps.length;
+  const displaySchCount = (cSch && strategy === 'all')
+    ? Math.max(filteredSchedules.length, window._sbTotalSchedulesCount || 0)
+    : filteredSchedules.length;
+
   // Perbarui badge counter pada chip data master
   const elCntSwaps = document.getElementById('cntBackupSwaps');
-  if (elCntSwaps) elCntSwaps.textContent = filteredSwaps.length;
+  if (elCntSwaps) elCntSwaps.textContent = displaySwapsCount;
   const elCntProb = document.getElementById('cntBackupProblems');
   if (elCntProb) elCntProb.textContent = filteredProblems.length;
   const elCntSch = document.getElementById('cntBackupSchedules');
-  if (elCntSch) elCntSch.textContent = filteredSchedules.length;
+  if (elCntSch) elCntSch.textContent = displaySchCount;
   const elCntUnits = document.getElementById('cntBackupUnits');
   if (elCntUnits) elCntUnits.textContent = unitsCount;
   const elCntUsers = document.getElementById('cntBackupUsers');
@@ -31861,9 +32745,9 @@ function recalculateBackupDataPreview() {
   const previewEl = document.getElementById('txtBackupCountPreview');
   if (previewEl) {
     const parts = [];
-    if (cSwaps) parts.push(`${filteredSwaps.length} Transaksi Swap`);
+    if (cSwaps) parts.push(`${displaySwapsCount} Transaksi Swap`);
     if (cProb) parts.push(`${filteredProblems.length} Log Masalah`);
-    if (cSch) parts.push(`${filteredSchedules.length} Jadwal`);
+    if (cSch) parts.push(`${displaySchCount} Jadwal`);
     if (cUnits) parts.push(`${unitsCount} Armada DT`);
     if (cUsers) parts.push(`${usersCount} Akun`);
 
@@ -31944,25 +32828,80 @@ async function backupAllDataToGoogleSheets() {
   const isFull = (preview.strategy === 'all');
   const payloadMode = isFull ? 'full' : 'incremental';
 
+  let exportSwapsList = preview.cSwaps ? (isFull ? [...(swapsData || [])] : preview.filteredSwaps) : [];
+  let exportSchList = preview.cSch ? (isFull ? [...(schedulesData || [])] : preview.filteredSchedules) : [];
+
+  try {
+    if (preview.strategy === 'range' && window.VoltSupabase && window.VoltSupabase.isConfigured()) {
+      const startIso = document.getElementById('inpBackupStartDate')?.value || '';
+      const endIso = document.getElementById('inpBackupEndDate')?.value || '';
+      if (progressText) progressText.textContent = 'Menarik data rentang tanggal dari Supabase Utama...';
+      if (preview.cSwaps) {
+        exportSwapsList = await window.VoltSupabase.querySwaps({ startDate: startIso, endDate: endIso, fetchAll: true });
+      }
+      if (preview.cSch) {
+        exportSchList = await window.VoltSupabase.querySchedules({ startDate: startIso, endDate: endIso, fetchAll: true });
+      }
+    } else if (isFull || preview.strategy === 'auto') {
+      const remoteData = await fetchFullBackupCollections({
+        needSwaps: preview.cSwaps,
+        needSchedules: preview.cSch,
+        onProgress: (msg) => { if (progressText) progressText.textContent = msg; }
+      });
+      if (preview.cSwaps) {
+        if (isFull) {
+          exportSwapsList = remoteData.swaps;
+        } else {
+          let lastCutoffTime = 0;
+          try {
+            const saved = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('voltswap_last_sheets_backup') : null;
+            const parsed = saved ? JSON.parse(saved) : null;
+            if (parsed && parsed.cutoffDate) lastCutoffTime = parseDateStringToTime(parsed.cutoffDate);
+          } catch (e) {}
+          exportSwapsList = remoteData.swaps.filter(s => lastCutoffTime > 0 ? parseDateStringToTime(s.date) > lastCutoffTime : true);
+        }
+      }
+      if (preview.cSch) {
+        if (isFull) {
+          exportSchList = remoteData.schedules;
+        } else {
+          let lastCutoffTime = 0;
+          try {
+            const saved = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('voltswap_last_sheets_backup') : null;
+            const parsed = saved ? JSON.parse(saved) : null;
+            if (parsed && parsed.cutoffDate) lastCutoffTime = parseDateStringToTime(parsed.cutoffDate);
+          } catch (e) {}
+          exportSchList = remoteData.schedules.filter(s => lastCutoffTime > 0 ? parseDateStringToTime(s.tanggal) > lastCutoffTime : true);
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[BackupToSheets] Gagal menarik data penuh dari Supabase:', err);
+    showToast('Gagal mengambil data lengkap dari Supabase: ' + (err.message || err), 'danger');
+    if (btn) btn.disabled = false;
+    if (progressBox) progressBox.style.display = 'none';
+    return;
+  }
+
   const users = (typeof window.getAppUsers === 'function') ? window.getAppUsers() : OPERATOR_USERS;
   const payload = {
     mode: payloadMode,
     strategy: preview.strategy,
-    swaps: preview.cSwaps ? (isFull ? [...swapsData] : preview.filteredSwaps) : [],
+    swaps: preview.cSwaps ? exportSwapsList : [],
     problems: preview.cProb ? (isFull ? [...problemsData] : preview.filteredProblems) : [],
-    schedules: preview.cSch ? (isFull ? [...schedulesData] : preview.filteredSchedules) : [],
+    schedules: preview.cSch ? exportSchList : [],
     units: preview.cUnits ? (fleetUnits || []).map(u => (typeof u === 'string' ? u : u.code)) : [],
     users: preview.cUsers ? [...users] : []
   };
 
-  // Safety fallback: jika array kosong karena cutoff tanggal terdahulu padahal data ada di sistem, gunakan seluruh data
-  if (payload.swaps.length === 0 && Array.isArray(swapsData) && swapsData.length > 0 && preview.cSwaps) {
+  // Safety fallback hanya jika array masih kosong (non-Supabase / offline)
+  if (payload.swaps.length === 0 && Array.isArray(swapsData) && swapsData.length > 0 && preview.cSwaps && preview.strategy !== 'range') {
     payload.swaps = [...swapsData];
   }
-  if (payload.problems.length === 0 && Array.isArray(problemsData) && problemsData.length > 0 && preview.cProb) {
+  if (payload.problems.length === 0 && Array.isArray(problemsData) && problemsData.length > 0 && preview.cProb && preview.strategy !== 'range') {
     payload.problems = [...problemsData];
   }
-  if (payload.schedules.length === 0 && Array.isArray(schedulesData) && schedulesData.length > 0 && preview.cSch) {
+  if (payload.schedules.length === 0 && Array.isArray(schedulesData) && schedulesData.length > 0 && preview.cSch && preview.strategy !== 'range') {
     payload.schedules = [...schedulesData];
   }
   if (payload.units.length === 0 && Array.isArray(fleetUnits) && fleetUnits.length > 0 && preview.cUnits) {
@@ -32081,18 +33020,62 @@ async function backupAllDataToGoogleSheets() {
 }
 
 /**
+ * Mengambil seluruh koleksi swaps & schedules dari Supabase saat diperlukan untuk ekspor/backup penuh
+ */
+async function fetchFullBackupCollections({ needSwaps = false, needSchedules = false, onProgress = null } = {}) {
+  let swaps = swapsData || [];
+  let schedules = schedulesData || [];
+  const sb = window.VoltSupabase;
+  if (!sb || !sb.isConfigured()) {
+    return { swaps, schedules };
+  }
+
+  const needRemoteSwaps = needSwaps && ((window._sbTotalSwapsCount || 0) > swaps.length);
+  const needRemoteSchedules = needSchedules && ((window._sbTotalSchedulesCount || 0) > schedules.length);
+
+  if (needRemoteSwaps || needRemoteSchedules) {
+    if (typeof onProgress === 'function') {
+      onProgress('Mengambil seluruh data historis dari Supabase...');
+    } else {
+      showToast('Mengambil seluruh data dari Supabase untuk ekspor lengkap...', 'info');
+    }
+  }
+
+  const [fullSwaps, fullSchedules] = await Promise.all([
+    needRemoteSwaps ? sb.fetchAllSwapsFull() : Promise.resolve(swaps),
+    needRemoteSchedules ? sb.fetchAllSchedulesFull() : Promise.resolve(schedules)
+  ]);
+
+  return {
+    swaps: Array.isArray(fullSwaps) ? fullSwaps : swaps,
+    schedules: Array.isArray(fullSchedules) ? fullSchedules : schedules
+  };
+}
+
+/**
  * Ekspor Master Excel (.xlsx All-in-One Multi-Sheet)
  */
-function exportAllToExcelMultiSheet() {
+async function exportAllToExcelMultiSheet() {
   if (typeof XLSX === 'undefined') {
     showToast('Pustaka SheetJS (XLSX) sedang dimuat...', 'warning');
     return;
   }
+  let allSwaps = swapsData || [];
+  let allSchedules = schedulesData || [];
+  try {
+    const full = await fetchFullBackupCollections({ needSwaps: true, needSchedules: true });
+    allSwaps = full.swaps;
+    allSchedules = full.schedules;
+  } catch (err) {
+    showToast('Gagal mengambil data lengkap dari Supabase: ' + (err.message || err), 'danger');
+    return;
+  }
+
   const wb = XLSX.utils.book_new();
 
   // 1. Sheet DATA INPUT (20 Kolom Standar Master Database)
   const swapRows = [DB_INPUT_HEADERS];
-  (swapsData || []).forEach(s => {
+  allSwaps.forEach(s => {
     swapRows.push(mapSwapToDbInputRow(s));
   });
   const wsSwaps = XLSX.utils.aoa_to_sheet(swapRows);
@@ -32119,7 +33102,7 @@ function exportAllToExcelMultiSheet() {
   const schRows = [
     ['NO', 'TANGGAL', 'SHIFT', 'KODE UNIT DT', 'TARGET JAM (TIME SCH)']
   ];
-  (schedulesData || []).forEach((s, i) => {
+  allSchedules.forEach((s, i) => {
     schRows.push([i + 1, s.tanggal, `Shift ${s.shift}`, `DT ${s.unit}`, s.timeSch]);
   });
   const wsSchedules = XLSX.utils.aoa_to_sheet(schRows);
@@ -32171,9 +33154,16 @@ function exportUsersExcel() {
   showToast('Excel USER (.xlsx) berhasil diunduh!', 'success');
 }
 
-function exportSwapsExcel() {
+async function exportSwapsExcel() {
   if (typeof XLSX === 'undefined') return exportSwapsCSV();
-  const list = swapsData || [];
+  let list = swapsData || [];
+  try {
+    const full = await fetchFullBackupCollections({ needSwaps: true });
+    list = full.swaps;
+  } catch (err) {
+    showToast('Gagal mengambil data lengkap dari Supabase: ' + (err.message || err), 'danger');
+    return;
+  }
   const todayStr = new Date().toISOString().slice(0, 10);
   executeExportDataInputExcel(list, `voltswap_DATA_INPUT_${todayStr}.xlsx`);
 }
@@ -32192,11 +33182,19 @@ function exportProblemsExcel() {
   showToast('Excel DATA PROBLEM (.xlsx) berhasil diunduh!', 'success');
 }
 
-function exportSchedulesExcel() {
+async function exportSchedulesExcel() {
   if (typeof XLSX === 'undefined') return exportSchedulesCSV();
+  let list = schedulesData || [];
+  try {
+    const full = await fetchFullBackupCollections({ needSchedules: true });
+    list = full.schedules;
+  } catch (err) {
+    showToast('Gagal mengambil jadwal lengkap dari Supabase: ' + (err.message || err), 'danger');
+    return;
+  }
   const wb = XLSX.utils.book_new();
   const rows = [['NO', 'TANGGAL', 'SHIFT', 'KODE UNIT DT', 'TARGET JAM (TIME SCH)']];
-  (schedulesData || []).forEach((s, i) => {
+  list.forEach((s, i) => {
     rows.push([i + 1, s.tanggal, `Shift ${s.shift}`, `DT ${s.unit}`, s.timeSch]);
   });
   const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -32221,7 +33219,17 @@ function exportUnitsExcel() {
 }
 
 // Full Database JSON Export
-function exportFullDatabaseJSON() {
+async function exportFullDatabaseJSON() {
+  let allSwaps = swapsData || [];
+  let allSchedules = schedulesData || [];
+  try {
+    const full = await fetchFullBackupCollections({ needSwaps: true, needSchedules: true });
+    allSwaps = full.swaps;
+    allSchedules = full.schedules;
+  } catch (err) {
+    showToast('Gagal mengambil backup penuh dari Supabase: ' + (err.message || err), 'danger');
+    return;
+  }
   const users = (typeof window.getAppUsers === 'function') ? window.getAppUsers() : OPERATOR_USERS;
   const fullBackup = {
     appName: "PPA Safe & Strong - Charging & Battery Swap System",
@@ -32230,16 +33238,16 @@ function exportFullDatabaseJSON() {
     exportedAt: new Date().toISOString(),
     stats: {
       totalUsers: users.length,
-      totalSwaps: (swapsData || []).length,
+      totalSwaps: allSwaps.length,
       totalProblems: (problemsData || []).length,
-      totalSchedules: (schedulesData || []).length,
+      totalSchedules: allSchedules.length,
       totalUnits: (fleetUnits || []).length
     },
     collections: {
       users: users,
-      swaps: swapsData || [],
+      swaps: allSwaps,
       problems: problemsData || [],
-      schedules: schedulesData || [],
+      schedules: allSchedules,
       units: (fleetUnits || []).map(u => ({ code: u.code, type: u.type || 'EV Dump Truck 90T' }))
     }
   };
@@ -33055,7 +34063,7 @@ if (typeof window.updateDbStorageUI === 'function') {
   // PWA Service Worker Registration & Instant Auto-Update
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function() {
-      navigator.serviceWorker.register('./sw.js?v=87')
+      navigator.serviceWorker.register('./sw.js?v=88')
         .then(function(reg) {
           console.log('[PWA] Service Worker registered with scope:', reg.scope);
           // Paksa periksa update setiap kali aplikasi dibuka

@@ -1,4 +1,26 @@
 # 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
+**Tanggal Pencatatan:** 12 Desember 2026, Pukul 23:12 WITA  
+**Status Sesi:** SUKSES DIEKSEKUSI (Build v88.0) - Boot Ringan `500` Transaksi + `600` Jadwal, Query On-Demand Supabase per Filter Menu, & Optimasi Render Menu/Submenu (`O(N+M)`).
+
+---
+
+### 🌟 Progres Build v88.0 (Lightweight 500-Row Boot, On-Demand Filter Queries, & Zero Menu Lag):
+1. **Muat Awal Ringan (`VoltSupabase.fetchAllData` di [index.html](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/index.html)):**
+   - Aplikasi kini selalu memuat `500` transaksi `DATA INPUT` terbaru + `600` jadwal `SCEDHULE` terbaru + tabel master ringan (`USER`, `POPULASI UNIT`, `DATA PROBLEM`), menonaktifkan unduhan arsip `13.252` baris di latar belakang, serta mencatat jumlah total server (`_sbTotalSwapsCount`, `_sbTotalSchedulesCount`) via `Prefer: count=exact`.
+   - Cache IndexedDB ikut dipangkas pada window `500`/`600` terbaru agar reload tetap `< 1 detik` dan perpindahan menu instan.
+2. **Query On-Demand Supabase Saat Filter Diterapkan:**
+   - Menambahkan `VoltSupabase.querySwaps()`, `querySchedules()`, `fetchAllSwapsFull()`, `fetchAllSchedulesFull()`, serta `buildDdMmYyyyList()` dan `isoWeekToRange()`.
+   - Menghubungkan filter di **Charging Swap** (`_mainTableRemoteSwaps`), **History Daily** (`#dailyCustomDate` / `#dailyFilterDate` -> `_dailyRemoteSwaps`), **Visual KPI** (preset `ALL`/`TODAY`/`7D`/`MONTH`, minggu `W40`..saat ini, rentang tanggal -> `_ppaRemoteSwaps` + `#ppaDataSourceBadge`), **Swap Schedule** (`#scheduleCustomDate` -> `_scheduleRemoteData`), dan **Database Manager** (`#dbScheduleDateFilter` -> `_dbSwapRemoteRows`, `_dbScheduleRemoteRows`) dengan edit/hapus lintas pool.
+   - Membuat seluruh ekspor & backup penuh (`exportFullCSV`, `exportScheduleToExcel`, `exportAllToExcelMultiSheet`, `exportSwapsExcel`, `exportSchedulesExcel`, `exportFullDatabaseJSON`, `backupAllDataToGoogleSheets`) menarik data lengkap dari Supabase melalui `fetchFullBackupCollections()`.
+3. **Hilangkan Lag Perpindahan Menu & Submenu:**
+   - Menghapus panggilan ganda `updateScheduleSummaryMetrics()` / `renderScheduleTable()` di `switchAppView('schedule')` dan mengganti lookup jadwal `O(N*M)` menjadi `Map` `O(N+M)` lewat `buildSwapLookupByUnitShift()`.
+   - Menghapus `syncIntelligenceData()` dari `renderMainTable()` dan menunda `recalculateBackupDataPreview()` hingga tab **Backup, Restore & Migrasi** dibuka.
+- **Verifikasi Build v88.0:** Lolos `node scratch/validate_scripts.js` (`16` block), verifikasi unit VM (`isoWeekToRange`, `toDdMmYyyyFromIso`, `buildSwapLookupByUnitShift`), serta uji live Supabase (`fetchAllData` `759ms` untuk `500`/`600` dari total `13.252`/`4.737`, `querySwaps`, dan `querySchedules` exact/range/search).
+- Bump versi ke `APP_BUILD_ID = '2026.12.12.v88'`, `./sw.js?v=88`, `CACHE_NAME = 'charging-ev-v88'` ([sw.js](file:///e:/APLIKASI%20SRY/CHARGING%20EV%202/sw.js)).
+
+---
+
+# 📌 CHECKPOINT PROGRES TERAKHIR (CHARGING EV APP)
 **Tanggal Pencatatan:** 12 Desember 2026, Pukul 20:36 WITA  
 **Status Sesi:** SUKSES DIEKSEKUSI (Build v87.0) - Perbaikan Delete/Edit Jadwal (`SCEDHULE`), Normalisasi Tanggal `YYYY-MM-DD` (`DATA INPUT`), & Mirror Lengkap Semua Edit Aplikasi.
 
